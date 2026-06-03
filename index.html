@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Kinderspiele — ruhige Klassiker</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <meta name="theme-color" content="#e8722c">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Kinderspiele">
+    <meta name="mobile-web-app-capable" content="yes">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Verdana', 'Tahoma', sans-serif;
+            background: linear-gradient(135deg, #f4a23c 0%, #e8722c 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 700px;
+            width: 100%;
+            text-align: center;
+        }
+
+        h1 {
+            color: #e8722c;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .subtitle {
+            color: #c4581b;
+            font-size: 1.1rem;
+            margin-bottom: 24px;
+        }
+
+        /* ---- Install-Banner ---- */
+        .install-banner {
+            display: none;
+            background: linear-gradient(145deg, #fef3c7, #fde68a);
+            border: 2px solid #f59e0b;
+            border-radius: 20px;
+            padding: 18px 20px;
+            margin-bottom: 22px;
+            text-align: left;
+            box-shadow: 0 6px 14px rgba(245, 158, 11, 0.18);
+        }
+        .install-banner.show { display: block; }
+        .install-banner .ib-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .install-banner .ib-icon { font-size: 2.2rem; line-height: 1; flex-shrink: 0; }
+        .install-banner .ib-text { flex: 1; min-width: 180px; }
+        .install-banner .ib-title { display: block; color: #92400e; font-weight: bold; font-size: 1.05rem; margin-bottom: 2px; }
+        .install-banner .ib-desc { display: block; color: #92400e; font-size: 0.9rem; opacity: 0.85; line-height: 1.4; }
+        .install-banner .ib-btn {
+            background: linear-gradient(145deg, #f59e0b, #d97706);
+            color: white; border: none; border-radius: 14px;
+            padding: 12px 18px; font-family: inherit; font-size: 1rem;
+            font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(217, 119, 6, 0.3); white-space: nowrap;
+        }
+        .install-banner .ib-btn:hover { transform: translateY(-1px); }
+        .install-banner .ib-ios {
+            display: none; margin-top: 12px; padding-top: 12px;
+            border-top: 1px solid rgba(146, 64, 14, 0.25);
+            color: #92400e; font-size: 0.92rem; line-height: 1.5;
+        }
+        .install-banner.ios .ib-ios { display: block; }
+        .install-banner.ios .ib-btn { display: none; }
+        .install-banner .ib-ios .step { display: inline-flex; align-items: center; gap: 4px; margin: 0 2px; }
+
+        .games { display: grid; gap: 14px; margin: 14px 0 28px; }
+
+        .game-card {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            background: linear-gradient(145deg, #f4a23c, #e8722c);
+            color: white;
+            text-decoration: none;
+            padding: 16px 20px;
+            border-radius: 20px;
+            font-size: 1.25rem;
+            font-weight: bold;
+            box-shadow: 0 8px 15px rgba(232, 114, 44, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .game-card:hover, .game-card:focus {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 20px rgba(232, 114, 44, 0.4);
+            outline: none;
+        }
+        .game-card img.preview {
+            flex: none; width: 64px; height: 64px; border-radius: 14px;
+            background: white; object-fit: contain;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+        }
+        .game-card .text { min-width: 0; flex: 1; text-align: left; }
+        .game-card .desc {
+            display: block; font-size: 0.92rem; font-weight: normal;
+            margin-top: 4px; opacity: 0.92;
+        }
+
+        footer { color: #888; font-size: 0.85rem; line-height: 1.7; }
+        footer a { color: #e8722c; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 480px) {
+            .container { padding: 25px 18px; }
+            h1 { font-size: 2rem; }
+            .install-banner .ib-btn { width: 100%; margin-top: 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Kinderspiele</h1>
+        <p class="subtitle">Ruhige Klassiker. Werbefrei. Open Source.</p>
+
+        <div class="install-banner" id="install-banner" role="region" aria-label="Installation">
+            <div class="ib-row">
+                <div class="ib-icon">📱</div>
+                <div class="ib-text">
+                    <span class="ib-title">Auf dem Handy installieren</span>
+                    <span class="ib-desc" id="ib-desc">Direkt auf den Startbildschirm – ein Tipp und alle Spiele sind da.</span>
+                </div>
+                <button class="ib-btn" id="btn-install">Installieren</button>
+            </div>
+            <div class="ib-ios" id="ib-ios">
+                Auf dem iPhone:
+                <span class="step"><b>1.</b> unten auf <b>Teilen</b></span>
+                <span class="step"><b>2.</b> dann auf <b>Zum Home-Bildschirm</b></span>
+            </div>
+        </div>
+
+        <nav class="games">
+            <a class="game-card" href="raupe-fuettern/">
+                <img class="preview" src="raupe-fuettern/icon.svg" alt="">
+                <span class="text">Raupe füttern
+                    <span class="desc">Steuere die Raupe zum Obst — sie wird immer länger</span>
+                </span>
+            </a>
+        </nav>
+
+        <footer>
+            Keine Werbung &middot; Keine Tracker &middot; Offline spielbar<br>
+            <a href="https://github.com/BreuerChristian/Kinderspiele" rel="noopener">Quellcode auf GitHub</a><br>
+            Icons: <a href="https://openmoji.org/" rel="noopener">OpenMoji</a>
+            (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>)
+        </footer>
+    </div>
+
+    <script>
+    (() => {
+        'use strict';
+        const $ = (id) => document.getElementById(id);
+        const banner = $('install-banner');
+        const desc = $('ib-desc');
+        const btn = $('btn-install');
+        const DESC_DEFAULT = desc.textContent;
+        const DESC_IOS = 'Auf dem iPhone in zwei Schritten:';
+
+        function isStandalone() {
+            return window.matchMedia('(display-mode: standalone)').matches
+                || window.navigator.standalone === true;
+        }
+        function isIOS() {
+            const ua = window.navigator.userAgent;
+            return /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+        }
+
+        let deferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (!isStandalone()) {
+                banner.classList.add('show');
+                banner.classList.remove('ios');
+                desc.textContent = DESC_DEFAULT;
+            }
+        });
+        btn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            if (choice && choice.outcome === 'accepted') banner.classList.remove('show');
+        });
+        window.addEventListener('appinstalled', () => banner.classList.remove('show'));
+        if (isIOS() && !isStandalone()) {
+            banner.classList.add('show', 'ios');
+            desc.textContent = DESC_IOS;
+        }
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js').catch(() => {});
+            });
+        }
+    })();
+    </script>
+</body>
+</html>

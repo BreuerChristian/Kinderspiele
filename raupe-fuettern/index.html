@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Raupe füttern</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#4e9a51">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Raupe füttern">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root {
+      --color-primary: #4e9a51;
+      --color-light:   #cfe8d0;
+      --color-dark:    #2e5e30;
+      --color-bg:      #f1f8f1;
+      --radius-card:   28px;
+      --radius-btn:    16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Verdana', 'Tahoma', sans-serif;
+      background: var(--color-bg);
+      color: #2a2a2a;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .screen.hidden { display: none; }
+
+    /* ---------- Start-Screen ---------- */
+    #screen-start {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center;
+      align-items: center;
+      padding-top: 20px;
+      overflow-y: auto;
+    }
+    #screen-start .card {
+      background: white;
+      border-radius: var(--radius-card);
+      padding: 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+    #screen-start h1 { color: var(--color-primary); font-size: 2.1rem; margin-bottom: 6px; }
+    #screen-start .sub { color: var(--color-dark); margin-bottom: 22px; font-size: 1rem; line-height: 1.4; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--color-primary); text-decoration: none;
+      font-size: 0.95rem; font-weight: bold; margin-bottom: 14px;
+      padding: 8px 14px; border-radius: 12px; background: var(--color-light);
+      transition: background 0.15s;
+    }
+    .back-link:hover, .back-link:focus { background: var(--color-bg); }
+
+    .group { margin-bottom: 22px; }
+    .group h2 { color: var(--color-primary); font-size: 1.05rem; margin-bottom: 10px; font-weight: bold; }
+    .stage-list { display: flex; flex-direction: column; gap: 10px; }
+    .choice {
+      background: var(--color-bg); border: 3px solid transparent;
+      border-radius: var(--radius-btn); padding: 14px 16px;
+      font-family: inherit; font-size: 1rem; color: var(--color-dark);
+      cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.1s;
+    }
+    .choice:hover, .choice:focus { border-color: var(--color-primary); }
+    .choice.selected { border-color: var(--color-primary); background: var(--color-light); }
+    .choice:active { transform: scale(0.98); }
+
+    .btn-primary {
+      width: 100%; padding: 16px; background: var(--color-primary);
+      color: white; border: none; border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1.1rem; font-weight: bold;
+      cursor: pointer; margin-top: 8px; transition: transform 0.1s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ---------- Game-Screen ---------- */
+    #screen-game { background: var(--color-bg); padding-top: max(12px, env(safe-area-inset-top)); }
+
+    .hud {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: 10px; padding: 4px 4px 10px;
+    }
+    .hud .stage { color: var(--color-dark); font-size: 0.9rem; font-weight: bold; justify-self: start; }
+    .hud-dots {
+      display: flex; gap: 5px; align-items: center; justify-content: center;
+      flex-wrap: wrap; max-width: 220px;
+      background: white; padding: 8px 14px; border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .hud-dots .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: var(--color-light);
+      box-shadow: inset 0 0 0 2px var(--color-primary);
+    }
+    .hud-dots .dot.full { background: var(--color-primary); box-shadow: none; }
+    .hud .hud-btn {
+      width: 44px; height: 44px; border: none; background: white;
+      border-radius: 50%; font-size: 1.4rem; font-weight: bold;
+      color: var(--color-primary); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.10); justify-self: end;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .play-area {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      min-height: 0;
+    }
+    .board-wrap {
+      width: min(92vw, 56vh, 460px);
+      aspect-ratio: 1 / 1;
+      background: white;
+      border-radius: 22px;
+      box-shadow: 0 8px 24px rgba(46, 94, 48, 0.18);
+      overflow: hidden;
+    }
+    #board { width: 100%; height: 100%; display: block; }
+
+    /* ---------- D-Pad ---------- */
+    .ks-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(3, 60px);
+      gap: 8px;
+      flex: none;
+    }
+    .ks-dpad-btn {
+      border: none; background: white; color: var(--color-primary);
+      border-radius: 16px; font-size: 1.4rem; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(46, 94, 48, 0.18);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.08s, background 0.12s;
+    }
+    .ks-dpad-btn:active { transform: scale(0.92); background: var(--color-light); }
+    .ks-dpad-up    { grid-column: 2; grid-row: 1; }
+    .ks-dpad-left  { grid-column: 1; grid-row: 2; }
+    .ks-dpad-right { grid-column: 3; grid-row: 2; }
+    .ks-dpad-down  { grid-column: 2; grid-row: 3; }
+
+    /* ---------- End-Screen ---------- */
+    #screen-end {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center; align-items: center;
+    }
+    #screen-end .card {
+      background: white; border-radius: var(--radius-card);
+      padding: 32px 28px; max-width: 480px; width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18); text-align: center;
+    }
+    #screen-end .big { font-size: 3rem; margin-bottom: 8px; }
+    #screen-end h2 { color: var(--color-primary); font-size: 1.7rem; margin-bottom: 10px; }
+    #screen-end p { color: var(--color-dark); margin-bottom: 22px; line-height: 1.4; }
+    #screen-end .actions { display: flex; flex-direction: column; gap: 10px; }
+    #screen-end .btn-secondary {
+      padding: 14px; background: white; color: var(--color-primary);
+      border: 2px solid var(--color-primary); border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1rem; font-weight: bold;
+      cursor: pointer; text-decoration: none; display: block;
+    }
+
+    @keyframes correct-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fade-in 0.25s ease; }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--color-primary); outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Querformat: D-Pad neben das Brett */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .play-area { flex-direction: row; gap: 24px; }
+      .board-wrap { width: min(70vw, 78vh); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====================== START-SCREEN ====================== -->
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Raupe füttern</h1>
+      <p class="sub">Steuere die Raupe zum Obst. Mit jedem Stück wird sie ein Stück länger.</p>
+
+      <div class="group">
+        <h2>Wie groß soll der Garten sein?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Gartengröße">
+          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Kleiner Garten — 5 Früchte</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mittlerer Garten — 8 Früchte</button>
+          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Großer Garten — 12 Früchte</button>
+        </div>
+      </div>
+
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <!-- ====================== GAME-SCREEN ====================== -->
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="stage" id="hud-stage">Kleiner Garten</span>
+      <div class="hud-dots" id="hud-dots" aria-label="gesammelte Früchte"></div>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+
+    <div class="play-area">
+      <div class="board-wrap" id="board-wrap">
+        <canvas id="board"></canvas>
+      </div>
+      <div id="dpad"></div>
+    </div>
+  </div>
+
+  <!-- ====================== END-SCREEN ====================== -->
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">🐛🍃</div>
+      <h2 id="end-title">Deine Raupe ist satt!</h2>
+      <p id="end-message">Sie ist schön lang geworden. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <button class="btn-secondary" id="btn-restage">Andere Größe</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== LIBS ====================== -->
+  <script src="../_lib/audio.js"></script>
+  <script src="../_lib/loop.js"></script>
+  <script src="../_lib/input.js"></script>
+  <script src="../_lib/grid.js"></script>
+
+  <!-- ====================== SPIEL-LOGIK ====================== -->
+  <script>
+    'use strict';
+
+    const GAME_ID = 'raupe-fuettern';
+    const PREFS_KEY = GAME_ID + '-prefs';
+    const STEP_MS = 430;           // konstant & langsam -- NIE beschleunigen
+
+    const STAGES = {
+      klein:  { label: 'Kleiner Garten',  grid: 9,  target: 5 },
+      mittel: { label: 'Mittlerer Garten', grid: 11, target: 8 },
+      gross:  { label: 'Großer Garten',   grid: 13, target: 12 }
+    };
+
+    const DX = { up: 0, down: 0, left: -1, right: 1 };
+    const DY = { up: -1, down: 1, left: 0, right: 0 };
+    const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
+
+    const FRUITS = ['#e23b3b', '#ef8a1f', '#8e4cc4', '#c2185b', '#f4c20d'];
+    const BODY_A = '#6cc24a';
+    const BODY_B = '#57a83e';
+    const HEAD   = '#3f8a2e';
+    const FIELD_BG = '#eef6ec';
+    const FIELD_LINE = '#dcecd8';
+
+    const state = {
+      stage: 'klein',
+      cols: 9, rows: 9,
+      snake: [],          // [{x,y}] -- snake[0] ist der Kopf
+      dir: 'right',
+      nextDir: 'right',
+      food: null,
+      fruitColor: FRUITS[0],
+      eaten: 0,
+      target: 5,
+      running: false
+    };
+
+    let grid = null;
+    let loop = null;
+    let input = null;
+
+    // --- LocalStorage ---
+    function loadPrefs() {
+      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
+      catch (e) { return {}; }
+    }
+    function savePrefs(p) {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+    }
+
+    // --- Screen-Wechsel ---
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(function (s) { s.classList.add('hidden'); });
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('fade-in');
+      setTimeout(function () { el.classList.remove('fade-in'); }, 300);
+    }
+
+    // --- Start-Screen ---
+    function initStartScreen() {
+      const prefs = loadPrefs();
+      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
+
+      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
+        const on = btn.dataset.stage === state.stage;
+        btn.classList.toggle('selected', on);
+        btn.setAttribute('aria-checked', String(on));
+        btn.addEventListener('click', function () {
+          state.stage = btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
+            const sel = b === btn;
+            b.classList.toggle('selected', sel);
+            b.setAttribute('aria-checked', String(sel));
+          });
+          savePrefs({ stage: state.stage });
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+
+    // --- Setup pro Runde ---
+    function setupRound() {
+      const cfg = STAGES[state.stage];
+      state.cols = cfg.grid;
+      state.rows = cfg.grid;
+      state.target = cfg.target;
+      state.eaten = 0;
+
+      // Raupe mittig, Laenge 3, schaut nach rechts
+      const cy = Math.floor(state.rows / 2);
+      const cx = Math.floor(state.cols / 2);
+      state.snake = [
+        { x: cx,     y: cy },
+        { x: cx - 1, y: cy },
+        { x: cx - 2, y: cy }
+      ];
+      state.dir = 'right';
+      state.nextDir = 'right';
+
+      grid.setSize(state.cols, state.rows);
+      placeFood();
+      buildDots();
+    }
+
+    function buildDots() {
+      const wrap = document.getElementById('hud-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < state.target; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot';
+        wrap.appendChild(d);
+      }
+    }
+    function updateDots() {
+      const dots = document.querySelectorAll('#hud-dots .dot');
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle('full', i < state.eaten);
+      }
+    }
+
+    function onSnake(x, y) {
+      for (let i = 0; i < state.snake.length; i++) {
+        if (state.snake[i].x === x && state.snake[i].y === y) return true;
+      }
+      return false;
+    }
+
+    function placeFood() {
+      const free = [];
+      for (let y = 0; y < state.rows; y++) {
+        for (let x = 0; x < state.cols; x++) {
+          if (!onSnake(x, y)) free.push({ x: x, y: y });
+        }
+      }
+      if (!free.length) { state.food = null; return; }
+      state.food = free[Math.floor(Math.random() * free.length)];
+      state.fruitColor = FRUITS[Math.floor(Math.random() * FRUITS.length)];
+    }
+
+    // --- Steuerung ---
+    function setDir(dir) {
+      // 180-Grad-Wende ignorieren (sonst laeuft der Kopf in den Hals)
+      if (OPP[dir] === state.dir) return;
+      state.nextDir = dir;
+    }
+
+    // --- ein Schritt (fester Takt) ---
+    function stepGame() {
+      state.dir = state.nextDir;
+      const head = state.snake[0];
+      const nx = head.x + DX[state.dir];
+      const ny = head.y + DY[state.dir];
+
+      // Wand: sanfter Stopp statt Game Over. Raupe wartet, bis neu gelenkt wird.
+      if (nx < 0 || ny < 0 || nx >= state.cols || ny >= state.rows) {
+        Kinderspiele.Audio.tap();
+        draw();
+        return;
+      }
+
+      // Selbst-Beruehrung ist erlaubt: die Raupe geht einfach durch sich hindurch.
+      state.snake.unshift({ x: nx, y: ny });
+
+      if (state.food && nx === state.food.x && ny === state.food.y) {
+        state.eaten++;
+        updateDots();
+        Kinderspiele.Audio.correct();
+        if (state.eaten >= state.target) {
+          // Runde geschafft -- waechst noch um dieses Stueck, dann Ende
+          draw();
+          endGame();
+          return;
+        }
+        placeFood();   // gewachsen: Schwanz NICHT entfernen
+      } else {
+        state.snake.pop();  // normal vorruecken
+      }
+      draw();
+    }
+
+    // --- Zeichnen ---
+    function draw() {
+      if (!grid) return;
+      grid.clear();
+      drawField();
+      if (state.food) drawFood(state.food.x, state.food.y, state.fruitColor);
+      drawSnake();
+    }
+
+    function drawField() {
+      const ctx = grid.ctx;
+      ctx.fillStyle = FIELD_BG;
+      ctx.fillRect(grid.originX, grid.originY, grid.cell * state.cols, grid.cell * state.rows);
+      // dezente Gitterlinien
+      ctx.strokeStyle = FIELD_LINE;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= state.cols; x++) {
+        const px = grid.originX + x * grid.cell;
+        ctx.moveTo(px, grid.originY);
+        ctx.lineTo(px, grid.originY + state.rows * grid.cell);
+      }
+      for (let y = 0; y <= state.rows; y++) {
+        const py = grid.originY + y * grid.cell;
+        ctx.moveTo(grid.originX, py);
+        ctx.lineTo(grid.originX + state.cols * grid.cell, py);
+      }
+      ctx.stroke();
+    }
+
+    function cellCenter(x, y) {
+      return {
+        cx: grid.originX + x * grid.cell + grid.cell / 2,
+        cy: grid.originY + y * grid.cell + grid.cell / 2
+      };
+    }
+
+    function drawSnake() {
+      // von hinten nach vorne, damit der Kopf oben liegt
+      for (let i = state.snake.length - 1; i >= 0; i--) {
+        const seg = state.snake[i];
+        if (i === 0) {
+          grid.fillCell(seg.x, seg.y, HEAD, 0.42);
+          drawEyes(seg.x, seg.y);
+        } else {
+          grid.fillCell(seg.x, seg.y, (i % 2 === 0) ? BODY_B : BODY_A, 0.42);
+        }
+      }
+    }
+
+    function drawEyes(x, y) {
+      const ctx = grid.ctx;
+      const c = grid.cell;
+      const center = cellCenter(x, y);
+      const fwdX = DX[state.dir], fwdY = DY[state.dir];
+      // senkrecht zur Blickrichtung fuer die zwei Augen
+      const sideX = fwdY, sideY = fwdX;
+      const fwd = c * 0.14;
+      const side = c * 0.20;
+      const eyeR = c * 0.13;
+      const pupR = c * 0.06;
+      for (let s = -1; s <= 1; s += 2) {
+        const ex = center.cx + fwdX * fwd + sideX * side * s;
+        const ey = center.cy + fwdY * fwd + sideY * side * s;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ex, ey, eyeR, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1c1c1c';
+        ctx.beginPath(); ctx.arc(ex + fwdX * eyeR * 0.4, ey + fwdY * eyeR * 0.4, pupR, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function drawFood(x, y, color) {
+      const ctx = grid.ctx;
+      const c = grid.cell;
+      const center = cellCenter(x, y);
+      const r = c * 0.30;
+      // Frucht
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(center.cx, center.cy + c * 0.04, r, 0, Math.PI * 2); ctx.fill();
+      // Glanzpunkt
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.arc(center.cx - r * 0.35, center.cy - r * 0.25, r * 0.28, 0, Math.PI * 2); ctx.fill();
+      // Stiel
+      ctx.strokeStyle = '#7a4a1e';
+      ctx.lineWidth = Math.max(2, c * 0.05);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(center.cx, center.cy - r * 0.7);
+      ctx.lineTo(center.cx, center.cy - r * 1.15);
+      ctx.stroke();
+      // Blatt
+      ctx.fillStyle = '#5fc36a';
+      ctx.beginPath();
+      ctx.ellipse(center.cx + r * 0.35, center.cy - r * 1.0, r * 0.32, r * 0.18, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // --- Spiel-Steuerung ---
+    function startGame() {
+      showScreen('screen-game');
+      document.getElementById('hud-stage').textContent = STAGES[state.stage].label;
+
+      // Brett-Setup erst wenn der Screen sichtbar ist (Canvas hat dann Maße)
+      if (!grid) {
+        grid = Kinderspiele.Grid.create({
+          canvas: document.getElementById('board'),
+          cols: STAGES[state.stage].grid,
+          rows: STAGES[state.stage].grid,
+          gap: 2
+        });
+      }
+      if (!input) {
+        input = Kinderspiele.Input.create({
+          surface: document.getElementById('board-wrap'),
+          dpad: document.getElementById('dpad'),
+          onDir: setDir,
+          keyboard: true
+        });
+      }
+      if (!loop) {
+        loop = Kinderspiele.Loop.create({ step: STEP_MS, onStep: stepGame });
+      }
+
+      setupRound();
+      grid.resize();
+      draw();
+      input.enable();
+      state.running = true;
+      loop.start();
+    }
+
+    function endGame() {
+      state.running = false;
+      loop.stop();
+      input.disable();
+      const msgs = [
+        'Sie ist schön lang geworden. Magst du nochmal?',
+        'So eine satte Raupe! Noch eine Runde?',
+        'Alle Früchte gefunden. Schön gemacht!'
+      ];
+      document.getElementById('end-message').textContent =
+        msgs[Math.floor(Math.random() * msgs.length)];
+      showScreen('screen-end');
+    }
+
+    function goStart() {
+      state.running = false;
+      if (loop) loop.stop();
+      if (input) input.disable();
+      showScreen('screen-start');
+    }
+
+    // --- Buttons ---
+    document.getElementById('hud-close').addEventListener('click', goStart);
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.getElementById('btn-restage').addEventListener('click', goStart);
+
+    // --- Resize ---
+    window.addEventListener('resize', function () {
+      if (grid && state.running) { grid.resize(); draw(); }
+    });
+
+    // --- Tab-Wechsel: ruhig pausieren statt im Hintergrund weiterlaufen ---
+    document.addEventListener('visibilitychange', function () {
+      if (!loop) return;
+      if (document.hidden) loop.stop();
+      else if (state.running) loop.start();
+    });
+
+    // --- Audio einmal beim ersten Tap warmlaufen lassen (iOS) ---
+    document.addEventListener('pointerdown', function () {
+      if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure();
+    }, { once: true });
+
+    // --- Init ---
+    initStartScreen();
+
+    // --- Service Worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

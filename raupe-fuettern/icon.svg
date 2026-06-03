@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Raupe fuettern">
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#4e9a51"/>
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="#ffffff" opacity="0.10"/>
+  <!-- Raupen-Koerper -->
+  <circle cx="150" cy="300" r="54" fill="#57a83e"/>
+  <circle cx="222" cy="300" r="56" fill="#6cc24a"/>
+  <circle cx="296" cy="300" r="56" fill="#57a83e"/>
+  <!-- Kopf -->
+  <circle cx="372" cy="296" r="64" fill="#3f8a2e"/>
+  <circle cx="388" cy="280" r="15" fill="#ffffff"/>
+  <circle cx="360" cy="282" r="15" fill="#ffffff"/>
+  <circle cx="392" cy="282" r="7" fill="#1c1c1c"/>
+  <circle cx="364" cy="284" r="7" fill="#1c1c1c"/>
+  <!-- Fuehler -->
+  <line x1="372" y1="234" x2="356" y2="196" stroke="#3f8a2e" stroke-width="9" stroke-linecap="round"/>
+  <line x1="392" y1="236" x2="406" y2="198" stroke="#3f8a2e" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="354" cy="190" r="11" fill="#ffd23f"/>
+  <circle cx="408" cy="192" r="11" fill="#ffd23f"/>
+  <!-- Apfel -->
+  <circle cx="138" cy="186" r="42" fill="#e23b3b"/>
+  <rect x="134" y="138" width="9" height="22" rx="4" fill="#7a4a1e"/>
+  <ellipse cx="156" cy="146" rx="18" ry="11" fill="#5fc36a" transform="rotate(25 156 146)"/>
+</svg>

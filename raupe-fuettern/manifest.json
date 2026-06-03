@@ -1,0 +1,26 @@
+{
+  "name": "Raupe fuettern",
+  "short_name": "Raupe",
+  "description": "Steuere die Raupe zum Obst - sie wird immer laenger",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f8f1",
+  "theme_color": "#4e9a51",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
