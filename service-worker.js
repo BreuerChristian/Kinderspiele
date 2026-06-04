@@ -1,4 +1,4 @@
-const CACHE = 'kinderspiele-landing-v3';
+const CACHE = 'kinderspiele-landing-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,10 @@ const ASSETS = [
   // Sammlung-SW -- so sind die Kacheln auch offline sichtbar.
   './raupe-fuettern/icon.svg',
   './formen-einpassen/icon.svg',
-  './paerchen-finden/icon.svg'
+  './paerchen-finden/icon.svg',
+  './schiebe-bild/icon.svg',
+  './licht-an/icon.svg',
+  './klang-folge/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
