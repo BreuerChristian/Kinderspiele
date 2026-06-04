@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Klang-Folge</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#d56b9a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Klang-Folge">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root {
+      --color-primary: #d56b9a;
+      --color-light:   #eec3d6;
+      --color-dark:    #8a4564;
+      --color-bg:      #f9edf2;
+      --radius-card:   28px;
+      --radius-btn:    16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Verdana', 'Tahoma', sans-serif;
+      background: var(--color-bg);
+      color: #2a2a2a;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .screen.hidden { display: none; }
+
+    /* ---------- Start-Screen ---------- */
+    #screen-start {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center;
+      align-items: center;
+      padding-top: 20px;
+      overflow-y: auto;
+    }
+    #screen-start .card {
+      background: white;
+      border-radius: var(--radius-card);
+      padding: 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+    #screen-start h1 { color: var(--color-primary); font-size: 2.1rem; margin-bottom: 6px; }
+    #screen-start .sub { color: var(--color-dark); margin-bottom: 22px; font-size: 1rem; line-height: 1.4; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--color-primary); text-decoration: none;
+      font-size: 0.95rem; font-weight: bold; margin-bottom: 14px;
+      padding: 8px 14px; border-radius: 12px; background: var(--color-light);
+      transition: background 0.15s;
+    }
+    .back-link:hover, .back-link:focus { background: var(--color-bg); }
+
+    .group { margin-bottom: 22px; }
+    .group h2 { color: var(--color-primary); font-size: 1.05rem; margin-bottom: 10px; font-weight: bold; }
+    .stage-list { display: flex; flex-direction: column; gap: 10px; }
+    .choice {
+      background: var(--color-bg); border: 3px solid transparent;
+      border-radius: var(--radius-btn); padding: 14px 16px;
+      font-family: inherit; font-size: 1rem; color: var(--color-dark);
+      cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.1s;
+    }
+    .choice:hover, .choice:focus { border-color: var(--color-primary); }
+    .choice.selected { border-color: var(--color-primary); background: var(--color-light); }
+    .choice:active { transform: scale(0.98); }
+
+    .btn-primary {
+      width: 100%; padding: 16px; background: var(--color-primary);
+      color: white; border: none; border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1.1rem; font-weight: bold;
+      cursor: pointer; margin-top: 8px; transition: transform 0.1s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ---------- Game-Screen ---------- */
+    #screen-game { background: var(--color-bg); padding-top: max(12px, env(safe-area-inset-top)); }
+
+    .hud {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: 10px; padding: 4px 4px 10px;
+    }
+    .hud .stage { color: var(--color-dark); font-size: 0.9rem; font-weight: bold; justify-self: start; }
+    .hud-dots {
+      display: flex; gap: 5px; align-items: center; justify-content: center;
+      flex-wrap: wrap; max-width: 220px;
+      background: white; padding: 8px 14px; border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .hud-dots .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: var(--color-light);
+      box-shadow: inset 0 0 0 2px var(--color-primary);
+    }
+    .hud-dots .dot.full { background: var(--color-primary); box-shadow: none; }
+    .hud .hud-btn {
+      width: 44px; height: 44px; border: none; background: white;
+      border-radius: 50%; font-size: 1.4rem; font-weight: bold;
+      color: var(--color-primary); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.10); justify-self: end;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .play-area {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 18px;
+      min-height: 0;
+    }
+    .hint { color: var(--color-dark); font-size: 1.05rem; font-weight: bold; text-align: center; min-height: 1.4em; }
+    .pads {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: min(86vw, 56vh, 400px);
+      aspect-ratio: 1 / 1;
+    }
+    .pad {
+      border: none;
+      border-radius: 24px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.14);
+      opacity: 0.78;
+      transition: opacity 0.12s ease, transform 0.12s ease, filter 0.12s ease;
+    }
+    .pad:active { transform: scale(0.97); }
+    .pad.active {
+      opacity: 1;
+      filter: brightness(1.18) saturate(1.1);
+      transform: scale(1.04);
+    }
+    .pad.silent { cursor: default; }
+
+    /* ---------- End-Screen ---------- */
+    #screen-end {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center; align-items: center;
+    }
+    #screen-end .card {
+      background: white; border-radius: var(--radius-card);
+      padding: 32px 28px; max-width: 480px; width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18); text-align: center;
+    }
+    #screen-end .big { font-size: 3rem; margin-bottom: 8px; }
+    #screen-end h2 { color: var(--color-primary); font-size: 1.7rem; margin-bottom: 10px; }
+    #screen-end p { color: var(--color-dark); margin-bottom: 22px; line-height: 1.4; }
+    #screen-end .actions { display: flex; flex-direction: column; gap: 10px; }
+    #screen-end .btn-secondary {
+      padding: 14px; background: white; color: var(--color-primary);
+      border: 2px solid var(--color-primary); border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1rem; font-weight: bold;
+      cursor: pointer; text-decoration: none; display: block;
+    }
+
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fade-in 0.25s ease; }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--color-primary); outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====================== START-SCREEN ====================== -->
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Klang-Folge</h1>
+      <p class="sub">Schau und hör zu, welche Felder leuchten — und tippe die Folge danach nach.</p>
+
+      <div class="group">
+        <h2>Wie lang soll die Folge werden?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Länge der Folge">
+          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Kurz — 4 Töne</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mittel — 6 Töne</button>
+          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Lang — 8 Töne</button>
+        </div>
+      </div>
+
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <!-- ====================== GAME-SCREEN ====================== -->
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="stage" id="hud-stage">Kurz</span>
+      <div class="hud-dots" id="hud-dots" aria-label="geschaffte Länge"></div>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+
+    <div class="play-area">
+      <p class="hint" id="hint">Schau zu …</p>
+      <div class="pads" id="pads"></div>
+    </div>
+  </div>
+
+  <!-- ====================== END-SCREEN ====================== -->
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">🎵</div>
+      <h2 id="end-title">Schön gemerkt!</h2>
+      <p id="end-message">Die ganze Folge geschafft. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <button class="btn-secondary" id="btn-restage">Andere Länge</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== LIBS ====================== -->
+  <script src="../_lib/audio.js"></script>
+
+  <!-- ====================== SPIEL-LOGIK ======================
+       Klang-Folge (Simon, ruhig): die Folge waechst um EINEN Ton pro Runde,
+       das Tempo bleibt IMMER gleich (nie schneller). Ein anderes Feld getippt?
+       Keine Strafe, kein Fehler-Ton -- die gleiche Folge wird ruhig nochmal
+       gezeigt, das Kind darf erneut probieren. Fertig, wenn die Ziel-Länge
+       geschafft ist. Fortschritt = fuellende Dots, keine Zahl/Wertung. -->
+  <script>
+    'use strict';
+
+    const GAME_ID = 'klang-folge';
+    const PREFS_KEY = GAME_ID + '-prefs';
+
+    // Vier Felder mit fester Farbe + Ton (angenehme Tonleiter G-C-E-G).
+    const PADS = [
+      { color: '#e0697a', freq: 392.00 },
+      { color: '#edc14a', freq: 523.25 },
+      { color: '#5aa9e0', freq: 659.25 },
+      { color: '#6cc07a', freq: 784.00 }
+    ];
+
+    const STAGES = {
+      klein:  { label: 'Kurz',   target: 4 },
+      mittel: { label: 'Mittel', target: 6 },
+      gross:  { label: 'Lang',   target: 8 }
+    };
+
+    // Feste, ruhige Taktung -- wird NIE schneller.
+    const PLAY_STEP = 680;   // Abstand zwischen den Toenen beim Vorzeigen
+    const FLASH_MS  = 420;   // wie lange ein Feld aufleuchtet
+
+    const state = {
+      stage: 'klein',
+      target: 4,
+      seq: [],
+      inputIdx: 0,
+      done: 0,
+      playing: false,
+      token: 0       // bricht laufendes Vorzeigen ab, wenn man das Spiel verlaesst
+    };
+
+    // --- LocalStorage ---
+    function loadPrefs() {
+      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
+      catch (e) { return {}; }
+    }
+    function savePrefs(p) {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+    }
+
+    // --- Screen-Wechsel ---
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(function (s) { s.classList.add('hidden'); });
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('fade-in');
+      setTimeout(function () { el.classList.remove('fade-in'); }, 300);
+    }
+
+    function setHint(t) { document.getElementById('hint').textContent = t; }
+
+    // --- Start-Screen ---
+    function initStartScreen() {
+      const prefs = loadPrefs();
+      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
+
+      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
+        const on = btn.dataset.stage === state.stage;
+        btn.classList.toggle('selected', on);
+        btn.setAttribute('aria-checked', String(on));
+        btn.addEventListener('click', function () {
+          state.stage = btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
+            const sel = b === btn;
+            b.classList.toggle('selected', sel);
+            b.setAttribute('aria-checked', String(sel));
+          });
+          savePrefs({ stage: state.stage });
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+
+    // --- Pads bauen ---
+    let padEls = [];
+    function buildPads() {
+      const wrap = document.getElementById('pads');
+      wrap.innerHTML = '';
+      padEls = [];
+      PADS.forEach(function (p, i) {
+        const b = document.createElement('button');
+        b.className = 'pad';
+        b.type = 'button';
+        b.style.background = p.color;
+        b.setAttribute('aria-label', 'Feld ' + (i + 1));
+        b.addEventListener('click', function () { onPad(i); });
+        wrap.appendChild(b);
+        padEls.push(b);
+      });
+    }
+
+    // --- Fortschritts-Dots ---
+    function buildDots() {
+      const wrap = document.getElementById('hud-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < state.target; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot';
+        wrap.appendChild(d);
+      }
+    }
+    function updateDots() {
+      const dots = document.querySelectorAll('#hud-dots .dot');
+      for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('full', i < state.done);
+    }
+
+    // --- Aufleuchten + Ton ---
+    function flash(i) {
+      const el = padEls[i];
+      if (!el) return;
+      el.classList.add('active');
+      Kinderspiele.Audio.tone(PADS[i].freq, 0.32, 0.06, 'sine');
+      setTimeout(function () { el.classList.remove('active'); }, FLASH_MS);
+    }
+
+    // --- Folge vorzeigen ---
+    function playSequence() {
+      state.playing = true;
+      state.inputIdx = 0;
+      setHint('Schau zu …');
+      const token = state.token;
+      let i = 0;
+      function playNext() {
+        if (token !== state.token) return;     // Spiel verlassen -> abbrechen
+        if (i >= state.seq.length) {
+          state.playing = false;
+          setHint('Jetzt du!');
+          return;
+        }
+        flash(state.seq[i]);
+        i++;
+        setTimeout(playNext, PLAY_STEP);
+      }
+      setTimeout(playNext, 550);
+    }
+
+    function nextRound() {
+      state.seq.push(Math.floor(Math.random() * PADS.length));
+      playSequence();
+    }
+
+    function onPad(i) {
+      if (state.playing) return;
+      if (state.seq.length === 0) return;
+      flash(i);
+
+      if (i === state.seq[state.inputIdx]) {
+        state.inputIdx++;
+        if (state.inputIdx === state.seq.length) {
+          // Runde geschafft
+          state.playing = true;            // bis zur naechsten Runde sperren
+          state.done = state.seq.length;
+          updateDots();
+          if (state.seq.length >= state.target) {
+            setHint('Geschafft! 🎉');
+            setTimeout(endGame, 700);
+          } else {
+            setHint('Schön! Weiter so …');
+            setTimeout(nextRound, 850);
+          }
+        }
+      } else {
+        // Anderes Feld: keine Strafe -- ruhig nochmal zeigen, gleiche Folge
+        state.playing = true;
+        setHint('Schau nochmal …');
+        setTimeout(playSequence, 800);
+      }
+    }
+
+    // --- Spiel-Steuerung ---
+    function startGame() {
+      const cfg = STAGES[state.stage];
+      state.target = cfg.target;
+      state.seq = [];
+      state.inputIdx = 0;
+      state.done = 0;
+      state.token++;
+
+      showScreen('screen-game');
+      document.getElementById('hud-stage').textContent = cfg.label;
+      buildPads();
+      buildDots();
+      updateDots();
+      setTimeout(nextRound, 350);
+    }
+
+    function endGame() {
+      state.token++;     // evtl. laufendes Vorzeigen stoppen
+      const msgs = [
+        'Die ganze Folge geschafft. Magst du nochmal?',
+        'So ein gutes Gedächtnis! Noch eine Runde?',
+        'Fein nachgespielt!'
+      ];
+      document.getElementById('end-message').textContent =
+        msgs[Math.floor(Math.random() * msgs.length)];
+      showScreen('screen-end');
+    }
+
+    function goStart() {
+      state.token++;     // Vorzeigen abbrechen
+      state.playing = false;
+      showScreen('screen-start');
+    }
+
+    // --- Buttons ---
+    document.getElementById('hud-close').addEventListener('click', goStart);
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.getElementById('btn-restage').addEventListener('click', goStart);
+
+    // --- Audio einmal beim ersten Tap warmlaufen lassen (iOS) ---
+    document.addEventListener('pointerdown', function () {
+      if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure();
+    }, { once: true });
+
+    // --- Init ---
+    initStartScreen();
+
+    // --- Service Worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "Klang-Folge",
+  "short_name": "Klang-Folge",
+  "description": "Schau und hör zu — und tippe die Folge nach",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f9edf2",
+  "theme_color": "#d56b9a",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

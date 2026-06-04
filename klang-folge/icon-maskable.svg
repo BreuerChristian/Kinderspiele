@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Maskable: vollflaechiger Hintergrund, Motiv in der 80%-Safe-Zone (52-460) -->
+  <rect width="512" height="512" fill="#d56b9a"/>
+  <rect x="138" y="138" width="112" height="112" rx="20" fill="#e0697a"/>
+  <rect x="131" y="131" width="126" height="126" rx="24" fill="none" stroke="#ffffff" stroke-width="9" opacity="0.9"/>
+  <rect x="262" y="138" width="112" height="112" rx="20" fill="#edc14a" opacity="0.8"/>
+  <rect x="138" y="262" width="112" height="112" rx="20" fill="#5aa9e0" opacity="0.8"/>
+  <rect x="262" y="262" width="112" height="112" rx="20" fill="#6cc07a" opacity="0.8"/>
+</svg>

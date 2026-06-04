@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#d56b9a"/>
+  <!-- vier Klang-Felder, oben links leuchtet gerade -->
+  <rect x="92"  y="92"  width="160" height="160" rx="26" fill="#e0697a"/>
+  <rect x="84"  y="84"  width="176" height="176" rx="30" fill="none" stroke="#ffffff" stroke-width="10" opacity="0.9"/>
+  <rect x="260" y="92"  width="160" height="160" rx="26" fill="#edc14a" opacity="0.8"/>
+  <rect x="92"  y="260" width="160" height="160" rx="26" fill="#5aa9e0" opacity="0.8"/>
+  <rect x="260" y="260" width="160" height="160" rx="26" fill="#6cc07a" opacity="0.8"/>
+</svg>
