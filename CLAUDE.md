@@ -36,6 +36,17 @@ und streichen den **Druck**. Konkret pro Spiel:
   entschärfen). Falls später: ruhiges Erkunden/Sammeln, keine Gegner, kein
   Fall-Tod.
 
+### Stufen-Auswahl oder eine Variante? (Faustregel beim Entwurf)
+
+- **Mechanik mit künstlichem Zielwert** (sammle N, räume N Reihen, merke N
+  Töne) → **eine** Variante, kein Stufen-Menü. Das Spiel läuft bis zur
+  *natürlichen* Grenze (Feld voll, kein Platz mehr, Fehltipp) und skaliert sich
+  so über die Spielzeit von selbst für 4- bis 8-Jährige. Ende immer warm
+  („schön gemacht, nochmal?"), nie ein rotes „Verloren!", kein Score.
+- **Such-/Lege-/Lösch-Spiel, das von selbst endet** (Memory, Schiebe-Bild,
+  Lights Out) → Größen-/Mengenwahl als **Alters-Regler behalten**. Hier *ist*
+  die Größe die Schwierigkeit; ein festes Maß nähme die Spannweite 4-8 weg.
+
 ## Leitprinzipien (NICHT verhandelbar)
 
 - **Keine Werbung.** Nie. Nirgends.
