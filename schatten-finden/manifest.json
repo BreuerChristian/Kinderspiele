@@ -1,0 +1,26 @@
+{
+  "name": "Schatten finden",
+  "short_name": "Schatten",
+  "description": "Welcher Schatten passt? Tippe das richtige Bild",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ebedfa",
+  "theme_color": "#5b6dd6",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

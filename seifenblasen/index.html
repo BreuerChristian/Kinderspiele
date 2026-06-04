@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Seifenblasen</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#2bb3c0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Seifenblasen">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root { --color-primary:#2bb3c0; --color-light:#aae0e5; --color-dark:#1b747c; --color-bg:#e5f5f7; --radius-card:28px; --radius-btn:16px; }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'Verdana','Tahoma',sans-serif; background:var(--color-bg); color:#2a2a2a; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+    .screen { position:fixed; inset:0; display:flex; flex-direction:column; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+    .screen.hidden { display:none; }
+    #screen-start { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; padding-top:20px; overflow-y:auto; }
+    #screen-start .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-start h1 { color:var(--color-primary); font-size:2.1rem; margin-bottom:6px; }
+    #screen-start .sub { color:var(--color-dark); margin-bottom:22px; font-size:1rem; line-height:1.4; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--color-primary); text-decoration:none; font-size:0.95rem; font-weight:bold; margin-bottom:14px; padding:8px 14px; border-radius:12px; background:var(--color-light); transition:background 0.15s; }
+    .back-link:hover,.back-link:focus { background:var(--color-bg); }
+    .btn-primary { width:100%; padding:16px; background:var(--color-primary); color:white; border:none; border-radius:var(--radius-btn); font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; margin-top:8px; transition:transform 0.1s; }
+    .btn-primary:active { transform:scale(0.98); }
+    #screen-game { background:linear-gradient(180deg,#d6f0f4 0%, var(--color-bg) 100%); padding-top:max(12px,env(safe-area-inset-top)); }
+    .hud { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:4px 4px 6px; }
+    .hud .hint { color:var(--color-dark); font-size:0.95rem; font-weight:bold; justify-self:start; grid-column:1 / 3; }
+    .hud .hud-btn { width:44px; height:44px; border:none; background:white; border-radius:50%; font-size:1.4rem; font-weight:bold; color:var(--color-primary); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.10); justify-self:end; display:flex; align-items:center; justify-content:center; }
+    .play-area { flex:1; min-height:0; }
+    #board { width:100%; height:100%; display:block; touch-action:none; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--color-primary); outline-offset:2px; }
+  </style>
+</head>
+<body>
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Seifenblasen</h1>
+      <p class="sub">Sieh den Blasen beim Aufsteigen zu — und tippe sie an. Sie zerplatzen ganz sanft. Hör auf, wann du magst.</p>
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="hint">Tipp die Blasen ✨</span>
+      <button class="hud-btn" id="hud-close" aria-label="Zurück zum Start">×</button>
+    </div>
+    <div class="play-area"><canvas id="board"></canvas></div>
+  </div>
+
+  <script src="../_lib/audio.js"></script>
+  <script src="../_lib/loop.js"></script>
+  <!-- Seifenblasen (ruhig, endlos): Blasen steigen langsam auf, Tipp zerplatzt
+       sie mit weichem Ton. Keine, die "entkommt", zaehlt als Verlust -- rein
+       meditativ. Eine Variante, kein Ziel, kein Ende ausser dem ×. -->
+  <script>
+    'use strict';
+    const GAME_ID = 'seifenblasen';
+    const COLORS = ['#7fd8e3','#9ad7f0','#bfe3a8','#f3c6dd','#ffe6a0','#c9b8ec'];
+    const state = { bubbles: [], spawnAcc: 0, running: false };
+    let canvas, ctx, dpr = 1, W = 0, H = 0, loop = null;
+
+    function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');}); document.getElementById(id).classList.remove('hidden'); }
+    function resizeCanvas(){ dpr=window.devicePixelRatio||1; const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+
+    function spawn(){
+      const r = 26 + Math.random()*42;
+      state.bubbles.push({
+        x: r + Math.random()*(W - 2*r), y: H + r, r: r,
+        vy: 22 + Math.random()*26,            // px/s, langsam & konstant
+        phase: Math.random()*Math.PI*2, amp: 8 + Math.random()*14,
+        color: COLORS[Math.floor(Math.random()*COLORS.length)]
+      });
+    }
+    function frame(dtMs){
+      const dt = Math.min(dtMs, 60) / 1000;
+      state.spawnAcc += dtMs;
+      const interval = 850;
+      if (state.spawnAcc >= interval && state.bubbles.length < 16) { state.spawnAcc = 0; spawn(); }
+      ctx.clearRect(0,0,W,H);
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        b.y -= b.vy * dt; b.phase += dt * 1.4;
+        if (b.y + b.r < -4) { state.bubbles.splice(i,1); continue; }
+        drawBubble(b);
+      }
+    }
+    function drawBubble(b){
+      const x = b.x + Math.sin(b.phase) * b.amp;
+      const grad = ctx.createRadialGradient(x - b.r*0.3, b.y - b.r*0.35, b.r*0.1, x, b.y, b.r);
+      grad.addColorStop(0, 'rgba(255,255,255,0.85)');
+      grad.addColorStop(0.25, b.color);
+      grad.addColorStop(1, b.color);
+      ctx.globalAlpha = 0.55; ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.beginPath(); ctx.arc(x, b.y, b.r, 0, Math.PI*2); ctx.stroke();
+      ctx.globalAlpha = 0.9; ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.arc(x - b.r*0.32, b.y - b.r*0.34, b.r*0.16, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha = 1;
+      b._drawX = x; // fuer Treffer-Pruefung
+    }
+    function onTap(e){
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      for (let i = state.bubbles.length - 1; i >= 0; i--) {
+        const b = state.bubbles[i];
+        const bx = (b._drawX != null) ? b._drawX : b.x;
+        if (Math.hypot(x - bx, y - b.y) <= b.r + 6) {
+          state.bubbles.splice(i,1);
+          const freq = 880 - (b.r - 26) * 6;   // groessere Blase = tieferer, weicher Ton
+          Kinderspiele.Audio.tone(freq, 0.16, 0.05, 'sine');
+          return;
+        }
+      }
+    }
+
+    function startGame(){
+      showScreen('screen-game');
+      if (!canvas) { canvas = document.getElementById('board'); ctx = canvas.getContext('2d'); canvas.addEventListener('pointerdown', onTap); }
+      resizeCanvas();
+      state.bubbles = []; state.spawnAcc = 9999;
+      if (!loop) loop = Kinderspiele.Loop.create({ onFrame: frame });
+      state.running = true; loop.start();
+    }
+    function goStart(){ state.running = false; if (loop) loop.stop(); showScreen('screen-start'); }
+
+    document.getElementById('hud-close').addEventListener('click', goStart);
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    window.addEventListener('resize', function(){ if (canvas && state.running) resizeCanvas(); });
+    document.addEventListener('visibilitychange', function(){ if (!loop) return; if (document.hidden) loop.stop(); else if (state.running) loop.start(); });
+    document.addEventListener('pointerdown', function(){ if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure(); }, { once:true });
+
+    if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>

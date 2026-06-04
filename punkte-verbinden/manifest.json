@@ -1,0 +1,26 @@
+{
+  "name": "Punkte verbinden",
+  "short_name": "Punkte",
+  "description": "Tippe die Punkte der Reihe nach — ein Bild entsteht",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbeae9",
+  "theme_color": "#e0564f",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

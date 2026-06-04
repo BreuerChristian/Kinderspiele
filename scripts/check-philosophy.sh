@@ -26,7 +26,9 @@ PATTERNS=(
   '\bgame[ -]?over\b'      # kein Game Over
   '\bhighscore\b'         # keine Bestenliste
   '\bscore\b'             # kein Punktestand
-  '\bpunkte\b'            # kein Punktestand (deutsch)
+  'punktestand'           # kein Punktestand (deutsch)
+  'punktzahl'             # keine Punktzahl
+  '[0-9]+ *punkte'        # "5 Punkte" = Score ("Punkte verbinden" als Dots ist ok)
   '\bverloren\b'          # kein "Verloren!"
   '\bdaneben\b'           # keine Bewertungs-Sprache
   '\bfalsch\b'            # keine Bewertungs-Sprache

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Sortier-Reihe</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#c97f1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Sortier-Reihe">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root { --color-primary:#c97f1a; --color-light:#e9cba3; --color-dark:#825210; --color-bg:#f8efe3; --radius-card:28px; --radius-btn:16px; }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'Verdana','Tahoma',sans-serif; background:var(--color-bg); color:#2a2a2a; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+    .screen { position:fixed; inset:0; display:flex; flex-direction:column; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+    .screen.hidden { display:none; }
+    #screen-start { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; padding-top:20px; overflow-y:auto; }
+    #screen-start .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-start h1 { color:var(--color-primary); font-size:2.1rem; margin-bottom:6px; }
+    #screen-start .sub { color:var(--color-dark); margin-bottom:22px; font-size:1rem; line-height:1.4; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--color-primary); text-decoration:none; font-size:0.95rem; font-weight:bold; margin-bottom:14px; padding:8px 14px; border-radius:12px; background:var(--color-light); transition:background 0.15s; }
+    .back-link:hover,.back-link:focus { background:var(--color-bg); }
+    .group { margin-bottom:22px; } .group h2 { color:var(--color-primary); font-size:1.05rem; margin-bottom:10px; font-weight:bold; }
+    .stage-list { display:flex; flex-direction:column; gap:10px; }
+    .choice { background:var(--color-bg); border:3px solid transparent; border-radius:var(--radius-btn); padding:14px 16px; font-family:inherit; font-size:1rem; color:var(--color-dark); cursor:pointer; text-align:left; transition:border-color 0.15s, transform 0.1s; }
+    .choice:hover,.choice:focus { border-color:var(--color-primary); } .choice.selected { border-color:var(--color-primary); background:var(--color-light); } .choice:active { transform:scale(0.98); }
+    .btn-primary { width:100%; padding:16px; background:var(--color-primary); color:white; border:none; border-radius:var(--radius-btn); font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; margin-top:8px; transition:transform 0.1s; }
+    .btn-primary:active { transform:scale(0.98); }
+    #screen-game { background:var(--color-bg); padding-top:max(12px,env(safe-area-inset-top)); }
+    .hud { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:4px 4px 10px; }
+    .hud .hint { color:var(--color-dark); font-size:0.9rem; font-weight:bold; justify-self:center; grid-column:1/3; }
+    .hud .hud-btn { width:44px; height:44px; border:none; background:white; border-radius:50%; font-size:1.4rem; font-weight:bold; color:var(--color-primary); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.10); justify-self:end; display:flex; align-items:center; justify-content:center; }
+    .play-area { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; min-height:0; }
+    .prompt { color:var(--color-dark); font-size:1.05rem; font-weight:bold; text-align:center; }
+    .row { display:flex; gap:12px; align-items:flex-end; justify-content:center; flex-wrap:wrap; }
+    .slot { width:min(20vw,110px); height:min(20vw,110px); background:white; border-radius:18px; border:3px solid transparent; box-shadow:0 6px 16px rgba(130,82,16,0.16); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:transform 0.12s, border-color 0.12s; }
+    .slot.sel { border-color:var(--color-primary); transform:translateY(-6px); }
+    .slot img { pointer-events:none; }
+    #screen-end { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; }
+    #screen-end .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-end .big { font-size:3rem; margin-bottom:8px; } #screen-end h2 { color:var(--color-primary); font-size:1.7rem; margin-bottom:10px; }
+    #screen-end p { color:var(--color-dark); margin-bottom:22px; line-height:1.4; } #screen-end .actions { display:flex; flex-direction:column; gap:10px; }
+    #screen-end .btn-secondary { padding:14px; background:white; color:var(--color-primary); border:2px solid var(--color-primary); border-radius:var(--radius-btn); font-family:inherit; font-size:1rem; font-weight:bold; cursor:pointer; text-decoration:none; display:block; }
+    @keyframes fade-in { from{opacity:0;} to{opacity:1;} } .fade-in { animation:fade-in 0.25s ease; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--color-primary); outline-offset:2px; }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
+  </style>
+</head>
+<body>
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Sortier-Reihe</h1>
+      <p class="sub">Tippe zwei Dinge an, dann tauschen sie den Platz. Bring sie in die Reihe von klein nach groß.</p>
+      <div class="group">
+        <h2>Wie viele Dinge?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Anzahl">
+          <button class="choice selected" data-stage="leicht" role="radio" aria-checked="true">Wenige — 3</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mehr — 4</button>
+          <button class="choice"          data-stage="schwer" role="radio" aria-checked="false">Viele — 5</button>
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="hint">Klein → groß sortieren</span>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+    <div class="play-area">
+      <p class="prompt">Tippe zwei Dinge — sie tauschen den Platz.</p>
+      <div class="row" id="row"></div>
+    </div>
+  </div>
+
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">📏</div>
+      <h2 id="end-title">Schön sortiert!</h2>
+      <p id="end-message">Von klein nach groß. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../_lib/audio.js"></script>
+  <!-- Sortier-Reihe (druckfrei): zwei Dinge antippen -> Platztausch. Kein
+       Bewerten pro Zug, keine Strafe. Fertig, wenn klein->gross steht.
+       Anzahl = Schwierigkeit -> Auswahl bleibt; endet von selbst. -->
+  <script>
+    'use strict';
+    const GAME_ID = 'sortier-reihe';
+    const PREFS_KEY = GAME_ID + '-prefs';
+    const MOTIFS = ['apfel','ball','stern','herz','blume','baum'];
+    const STAGES = { leicht:{label:'Wenige',n:3}, mittel:{label:'Mehr',n:4}, schwer:{label:'Viele',n:5} };
+    const state = { stage:'leicht', n:3, order:[], motif:'apfel', sel:-1, locked:false };
+
+    function loadPrefs(){ try{const r=localStorage.getItem(PREFS_KEY);return r?JSON.parse(r):{};}catch(e){return {};} }
+    function savePrefs(p){ try{localStorage.setItem(PREFS_KEY,JSON.stringify(p));}catch(e){} }
+    function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');}); const el=document.getElementById(id); el.classList.remove('hidden'); el.classList.add('fade-in'); setTimeout(function(){el.classList.remove('fade-in');},300); }
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;} return a; }
+    function url(m){ return '../_lib/icons/'+m+'.svg'; }
+
+    function initStartScreen(){
+      const prefs=loadPrefs(); if(prefs.stage&&STAGES[prefs.stage]) state.stage=prefs.stage;
+      document.querySelectorAll('#screen-start .choice').forEach(function(btn){
+        const on=btn.dataset.stage===state.stage; btn.classList.toggle('selected',on); btn.setAttribute('aria-checked',String(on));
+        btn.addEventListener('click',function(){ state.stage=btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function(b){const sel=b===btn;b.classList.toggle('selected',sel);b.setAttribute('aria-checked',String(sel));});
+          savePrefs({stage:state.stage}); });
+      });
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+
+    function startGame(){
+      state.n=STAGES[state.stage].n; state.sel=-1; state.locked=false;
+      state.motif=MOTIFS[Math.floor(Math.random()*MOTIFS.length)];
+      const ranks=[]; for(let i=1;i<=state.n;i++) ranks.push(i);
+      do { shuffle(ranks); } while (isSorted(ranks));
+      state.order=ranks;
+      showScreen('screen-game'); render();
+    }
+    function isSorted(a){ for(let i=1;i<a.length;i++) if(a[i]<a[i-1]) return false; return true; }
+
+    function sizeFor(rank){ const t=(rank-1)/(state.n-1||1); return 0.4 + t*0.55; }  // 40%..95%
+    function render(){
+      const row=document.getElementById('row'); row.innerHTML='';
+      state.order.forEach(function(rank, idx){
+        const slot=document.createElement('button'); slot.className='slot'+(idx===state.sel?' sel':''); slot.type='button';
+        slot.setAttribute('aria-label','Ding Größe '+rank);
+        const img=document.createElement('img'); img.src=url(state.motif); img.alt=''; const s=Math.round(sizeFor(rank)*100); img.style.width=s+'%'; img.style.height=s+'%';
+        slot.appendChild(img);
+        slot.addEventListener('click', function(){ onSlot(idx); });
+        row.appendChild(slot);
+      });
+    }
+    function onSlot(idx){
+      if(state.locked) return;
+      if(state.sel===-1){ state.sel=idx; render(); return; }
+      if(state.sel===idx){ state.sel=-1; render(); return; }
+      const a=state.sel, b=idx; const t=state.order[a]; state.order[a]=state.order[b]; state.order[b]=t;
+      state.sel=-1; Kinderspiele.Audio.tap(); render();
+      if(isSorted(state.order)){ state.locked=true; Kinderspiele.Audio.correct(); setTimeout(endGame,700); }
+    }
+    function endGame(){ const msgs=['Von klein nach groß. Magst du nochmal?','Schön der Reihe nach! Noch eine Runde?','Das hast du fein sortiert!']; document.getElementById('end-message').textContent=msgs[Math.floor(Math.random()*msgs.length)]; showScreen('screen-end'); }
+
+    document.getElementById('hud-close').addEventListener('click', function(){ showScreen('screen-start'); });
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.addEventListener('pointerdown', function(){ if(window.Kinderspiele&&Kinderspiele.Audio) Kinderspiele.Audio.ensure(); }, { once:true });
+    initStartScreen();
+    if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Mal-Gitter</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#9b59b6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Mal-Gitter">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root { --color-primary:#9b59b6; --color-light:#d7bce1; --color-dark:#643976; --color-bg:#f3ebf6; --radius-card:28px; --radius-btn:16px; }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'Verdana','Tahoma',sans-serif; background:var(--color-bg); color:#2a2a2a; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+    .screen { position:fixed; inset:0; display:flex; flex-direction:column; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+    .screen.hidden { display:none; }
+    #screen-start { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; padding-top:20px; overflow-y:auto; }
+    #screen-start .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-start h1 { color:var(--color-primary); font-size:2.1rem; margin-bottom:6px; }
+    #screen-start .sub { color:var(--color-dark); margin-bottom:22px; font-size:1rem; line-height:1.4; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--color-primary); text-decoration:none; font-size:0.95rem; font-weight:bold; margin-bottom:14px; padding:8px 14px; border-radius:12px; background:var(--color-light); transition:background 0.15s; }
+    .back-link:hover,.back-link:focus { background:var(--color-bg); }
+    .btn-primary { width:100%; padding:16px; background:var(--color-primary); color:white; border:none; border-radius:var(--radius-btn); font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; margin-top:8px; transition:transform 0.1s; }
+    .btn-primary:active { transform:scale(0.98); }
+    #screen-game { background:var(--color-bg); padding-top:max(12px,env(safe-area-inset-top)); }
+    .hud { display:grid; grid-template-columns:1fr auto auto; align-items:center; gap:10px; padding:4px 4px 10px; }
+    .hud .hint { color:var(--color-dark); font-size:0.95rem; font-weight:bold; justify-self:start; }
+    .hud .clr { border:none; background:white; color:var(--color-dark); font-family:inherit; font-size:0.85rem; font-weight:bold; cursor:pointer; padding:8px 14px; border-radius:999px; box-shadow:0 2px 6px rgba(0,0,0,0.06); }
+    .hud .hud-btn { width:44px; height:44px; border:none; background:white; border-radius:50%; font-size:1.4rem; font-weight:bold; color:var(--color-primary); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.10); display:flex; align-items:center; justify-content:center; }
+    .play-area { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:0; }
+    .grid { display:grid; width:min(92vw, 56vh, 420px); aspect-ratio:1/1; background:#fff; border-radius:16px; overflow:hidden; box-shadow:0 8px 24px rgba(100,57,118,0.16); touch-action:none; }
+    .cell { border:1px solid #f0e8f4; }
+    .palette { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; max-width:440px; }
+    .sw { width:42px; height:42px; border-radius:50%; border:3px solid #fff; box-shadow:0 3px 8px rgba(100,57,118,0.2); cursor:pointer; }
+    .sw.sel { outline:3px solid var(--color-dark); outline-offset:2px; }
+    .sw.eraser { background:#fff; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--color-primary); outline-offset:2px; }
+  </style>
+</head>
+<body>
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Mal-Gitter</h1>
+      <p class="sub">Such dir eine Farbe aus und tippe oder wische über die Felder. Mal dein eigenes Bild — so lange du magst.</p>
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="hint">Mal los! 🎨</span>
+      <button class="clr" id="btn-clear">Alles weg</button>
+      <button class="hud-btn" id="hud-close" aria-label="Zurück zum Start">×</button>
+    </div>
+    <div class="play-area">
+      <div class="grid" id="grid" aria-label="Mal-Gitter"></div>
+      <div class="palette" id="palette"></div>
+    </div>
+  </div>
+
+  <script src="../_lib/audio.js"></script>
+  <!-- Mal-Gitter (kreativ, druckfrei): freies Malen, kein Ziel, kein Ende
+       ausser dem ×. Eine Variante. -->
+  <script>
+    'use strict';
+    const GAME_ID = 'mal-gitter';
+    const N = 10;
+    const COLORS = ['#e8453c','#f3902f','#f4c20d','#5db84f','#3a9ad9','#8e5bc7','#e86aa6','#7a4a2a','#2a2a2a'];
+    const ERASE = '#ffffff';
+    const state = { color: COLORS[0], painting: false, built: false };
+
+    function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');}); document.getElementById(id).classList.remove('hidden'); }
+
+    function buildPalette(){
+      const wrap = document.getElementById('palette'); wrap.innerHTML='';
+      COLORS.forEach(function(c){ const b=document.createElement('button'); b.className='sw'+(c===state.color?' sel':''); b.style.background=c; b.setAttribute('aria-label','Farbe'); b.addEventListener('click',function(){ selectColor(c,b); }); wrap.appendChild(b); });
+      const er=document.createElement('button'); er.className='sw eraser'; er.textContent='🧽'; er.setAttribute('aria-label','Radierer'); er.addEventListener('click',function(){ selectColor(ERASE,er); }); wrap.appendChild(er);
+    }
+    function selectColor(c, el){ state.color=c; document.querySelectorAll('#palette .sw').forEach(function(s){s.classList.remove('sel');}); el.classList.add('sel'); Kinderspiele.Audio.tap(); }
+
+    function buildGrid(){
+      const grid=document.getElementById('grid'); grid.style.gridTemplateColumns='repeat('+N+',1fr)'; grid.innerHTML='';
+      for (let i=0;i<N*N;i++){ const c=document.createElement('div'); c.className='cell'; grid.appendChild(c); }
+      grid.addEventListener('pointerdown', function(e){ state.painting=true; paintAt(e); });
+      grid.addEventListener('pointermove', function(e){ if (state.painting) paintAt(e); });
+      window.addEventListener('pointerup', function(){ state.painting=false; });
+      window.addEventListener('pointercancel', function(){ state.painting=false; });
+      state.built=true;
+    }
+    function paintAt(e){
+      const grid=document.getElementById('grid'); const r=grid.getBoundingClientRect();
+      const col=Math.floor((e.clientX-r.left)/(r.width/N)); const row=Math.floor((e.clientY-r.top)/(r.height/N));
+      if (col<0||row<0||col>=N||row>=N) return;
+      const cell=grid.children[row*N+col]; if (cell) cell.style.background = state.color === ERASE ? '' : state.color;
+    }
+    function clearGrid(){ const grid=document.getElementById('grid'); for (const c of grid.children) c.style.background=''; Kinderspiele.Audio.tap(); }
+
+    function startGame(){ showScreen('screen-game'); if (!state.built){ buildGrid(); } buildPalette(); }
+
+    document.getElementById('hud-close').addEventListener('click', function(){ showScreen('screen-start'); });
+    document.getElementById('btn-clear').addEventListener('click', clearGrid);
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.addEventListener('pointerdown', function(){ if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure(); }, { once:true });
+    if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>

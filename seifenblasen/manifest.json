@@ -1,0 +1,26 @@
+{
+  "name": "Seifenblasen",
+  "short_name": "Seifenblasen",
+  "description": "Tippe die Blasen — sie zerplatzen ganz sanft",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e5f5f7",
+  "theme_color": "#2bb3c0",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

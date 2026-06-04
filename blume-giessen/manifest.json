@@ -1,0 +1,26 @@
+{
+  "name": "Blume gießen",
+  "short_name": "Blume gießen",
+  "description": "Gieße die Blume, bis sie ganz aufblüht",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0f6e3",
+  "theme_color": "#86b817",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

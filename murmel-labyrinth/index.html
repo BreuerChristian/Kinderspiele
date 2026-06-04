@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Murmel-Labyrinth</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#3b8ea5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Murmel-Labyrinth">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root { --color-primary:#3b8ea5; --color-light:#b0d1db; --color-dark:#265c6b; --color-bg:#e7f1f4; --radius-card:28px; --radius-btn:16px; }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'Verdana','Tahoma',sans-serif; background:var(--color-bg); color:#2a2a2a; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+    .screen { position:fixed; inset:0; display:flex; flex-direction:column; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+    .screen.hidden { display:none; }
+    #screen-start { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; padding-top:20px; overflow-y:auto; }
+    #screen-start .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-start h1 { color:var(--color-primary); font-size:2.1rem; margin-bottom:6px; }
+    #screen-start .sub { color:var(--color-dark); margin-bottom:22px; font-size:1rem; line-height:1.4; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--color-primary); text-decoration:none; font-size:0.95rem; font-weight:bold; margin-bottom:14px; padding:8px 14px; border-radius:12px; background:var(--color-light); transition:background 0.15s; }
+    .back-link:hover,.back-link:focus { background:var(--color-bg); }
+    .group { margin-bottom:22px; } .group h2 { color:var(--color-primary); font-size:1.05rem; margin-bottom:10px; font-weight:bold; }
+    .stage-list { display:flex; flex-direction:column; gap:10px; }
+    .choice { background:var(--color-bg); border:3px solid transparent; border-radius:var(--radius-btn); padding:14px 16px; font-family:inherit; font-size:1rem; color:var(--color-dark); cursor:pointer; text-align:left; transition:border-color 0.15s, transform 0.1s; }
+    .choice:hover,.choice:focus { border-color:var(--color-primary); } .choice.selected { border-color:var(--color-primary); background:var(--color-light); } .choice:active { transform:scale(0.98); }
+    .btn-primary { width:100%; padding:16px; background:var(--color-primary); color:white; border:none; border-radius:var(--radius-btn); font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; margin-top:8px; transition:transform 0.1s; }
+    .btn-primary:active { transform:scale(0.98); }
+    #screen-game { background:var(--color-bg); padding-top:max(12px,env(safe-area-inset-top)); }
+    .hud { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:4px 4px 10px; }
+    .hud .stage { color:var(--color-dark); font-size:0.9rem; font-weight:bold; justify-self:start; }
+    .hud .hud-btn { width:44px; height:44px; border:none; background:white; border-radius:50%; font-size:1.4rem; font-weight:bold; color:var(--color-primary); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.10); justify-self:end; display:flex; align-items:center; justify-content:center; }
+    .play-area { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:0; }
+    .board-wrap { aspect-ratio:1/1; width:min(92vw,52vh,440px); background:white; border-radius:20px; box-shadow:0 8px 24px rgba(38,92,107,0.18); overflow:hidden; }
+    #board { width:100%; height:100%; display:block; }
+    .ks-dpad { display:grid; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(3,58px); gap:8px; flex:none; }
+    .ks-dpad-btn { border:none; background:white; color:var(--color-primary); border-radius:16px; font-size:1.4rem; cursor:pointer; box-shadow:0 3px 8px rgba(38,92,107,0.18); display:flex; align-items:center; justify-content:center; transition:transform 0.08s, background 0.12s; }
+    .ks-dpad-btn:active { transform:scale(0.92); background:var(--color-light); }
+    .ks-dpad-up{grid-column:2;grid-row:1;} .ks-dpad-left{grid-column:1;grid-row:2;} .ks-dpad-right{grid-column:3;grid-row:2;} .ks-dpad-down{grid-column:2;grid-row:3;}
+    #screen-end { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; }
+    #screen-end .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-end .big { font-size:3rem; margin-bottom:8px; } #screen-end h2 { color:var(--color-primary); font-size:1.7rem; margin-bottom:10px; }
+    #screen-end p { color:var(--color-dark); margin-bottom:22px; line-height:1.4; } #screen-end .actions { display:flex; flex-direction:column; gap:10px; }
+    #screen-end .btn-secondary { padding:14px; background:white; color:var(--color-primary); border:2px solid var(--color-primary); border-radius:var(--radius-btn); font-family:inherit; font-size:1rem; font-weight:bold; cursor:pointer; text-decoration:none; display:block; }
+    @keyframes fade-in { from{opacity:0;} to{opacity:1;} } .fade-in { animation:fade-in 0.25s ease; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--color-primary); outline-offset:2px; }
+    @media (orientation: landscape) and (max-height: 560px) { .play-area { flex-direction:row; gap:24px; } .board-wrap { width:auto; height:min(88vh,60vw); } }
+  </style>
+</head>
+<body>
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Murmel-Labyrinth</h1>
+      <p class="sub">Wische oder tippe, um die Murmel zum Stern zu führen. Lass dir Zeit — keine Wand tut weh.</p>
+      <div class="group">
+        <h2>Wie groß soll das Labyrinth sein?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Größe">
+          <button class="choice selected" data-stage="leicht" role="radio" aria-checked="true">Klein</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mittel</button>
+          <button class="choice"          data-stage="schwer" role="radio" aria-checked="false">Groß</button>
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="stage" id="hud-stage" aria-hidden="true"></span>
+      <span></span>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+    <div class="play-area">
+      <div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
+      <div id="dpad"></div>
+    </div>
+  </div>
+
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">🎉</div>
+      <h2 id="end-title">Am Ziel!</h2>
+      <p id="end-message">Schön durchs Labyrinth. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../_lib/audio.js"></script>
+  <script src="../_lib/input.js"></script>
+  <script src="../_lib/grid.js"></script>
+  <!-- Murmel-Labyrinth (druckfrei): Murmel pro Wisch/Tipp ein Feld weiter,
+       Waende stoppen sanft. Kein Timer, keine Wertung. Am Stern -> warmes Ende.
+       Groesse = Schwierigkeit -> Auswahl bleibt; endet von selbst am Ziel. -->
+  <script>
+    'use strict';
+    const GAME_ID = 'murmel-labyrinth';
+    const PREFS_KEY = GAME_ID + '-prefs';
+    const STAGES = { leicht:{label:'Klein',n:5}, mittel:{label:'Mittel',n:7}, schwer:{label:'Groß',n:9} };
+    const FIELD_BG = '#eef6f8', WALL = '#2f6f80';
+    const state = { stage:'leicht', n:5, cells:[], ball:{c:0,r:0}, goal:{c:0,r:0}, running:false };
+    let grid=null, input=null;
+
+    function loadPrefs(){ try{const r=localStorage.getItem(PREFS_KEY);return r?JSON.parse(r):{};}catch(e){return {};} }
+    function savePrefs(p){ try{localStorage.setItem(PREFS_KEY,JSON.stringify(p));}catch(e){} }
+    function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');}); const el=document.getElementById(id); el.classList.remove('hidden'); el.classList.add('fade-in'); setTimeout(function(){el.classList.remove('fade-in');},300); }
+
+    function initStartScreen(){
+      const prefs=loadPrefs(); if(prefs.stage&&STAGES[prefs.stage]) state.stage=prefs.stage;
+      document.querySelectorAll('#screen-start .choice').forEach(function(btn){
+        const on=btn.dataset.stage===state.stage; btn.classList.toggle('selected',on); btn.setAttribute('aria-checked',String(on));
+        btn.addEventListener('click',function(){ state.stage=btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function(b){const sel=b===btn;b.classList.toggle('selected',sel);b.setAttribute('aria-checked',String(sel));});
+          savePrefs({stage:state.stage}); });
+      });
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+
+    function idx(c,r){ return r*state.n+c; }
+    function genMaze(n){
+      const cells=[]; for(let i=0;i<n*n;i++) cells.push({top:true,right:true,bottom:true,left:true,vis:false});
+      const stack=[{c:0,r:0}]; cells[0].vis=true;
+      while(stack.length){
+        const cur=stack[stack.length-1];
+        const nb=[];
+        if(cur.r>0 && !cells[idx(cur.c,cur.r-1)].vis) nb.push(['top',cur.c,cur.r-1]);
+        if(cur.c<n-1 && !cells[idx(cur.c+1,cur.r)].vis) nb.push(['right',cur.c+1,cur.r]);
+        if(cur.r<n-1 && !cells[idx(cur.c,cur.r+1)].vis) nb.push(['bottom',cur.c,cur.r+1]);
+        if(cur.c>0 && !cells[idx(cur.c-1,cur.r)].vis) nb.push(['left',cur.c-1,cur.r]);
+        if(!nb.length){ stack.pop(); continue; }
+        const pick=nb[Math.floor(Math.random()*nb.length)];
+        const dir=pick[0], nc=pick[1], nr=pick[2];
+        const a=cells[idx(cur.c,cur.r)], b=cells[idx(nc,nr)];
+        if(dir==='top'){a.top=false;b.bottom=false;} else if(dir==='right'){a.right=false;b.left=false;}
+        else if(dir==='bottom'){a.bottom=false;b.top=false;} else {a.left=false;b.right=false;}
+        b.vis=true; stack.push({c:nc,r:nr});
+      }
+      return cells;
+    }
+
+    function onDir(dir){
+      if(!state.running) return;
+      const b=state.ball; const cell=state.cells[idx(b.c,b.r)];
+      let nc=b.c, nr=b.r, ok=false;
+      if(dir==='up' && !cell.top){ nr--; ok=true; }
+      else if(dir==='down' && !cell.bottom){ nr++; ok=true; }
+      else if(dir==='left' && !cell.left){ nc--; ok=true; }
+      else if(dir==='right' && !cell.right){ nc++; ok=true; }
+      if(ok && nc>=0 && nr>=0 && nc<state.n && nr<state.n){
+        b.c=nc; b.r=nr; Kinderspiele.Audio.tap(); draw();
+        if(b.c===state.goal.c && b.r===state.goal.r){ state.running=false; if(input) input.disable(); Kinderspiele.Audio.correct(); setTimeout(endGame,500); }
+      }
+    }
+
+    function cellXY(c,r){ return { x: grid.originX + c*grid.cell, y: grid.originY + r*grid.cell }; }
+    function draw(){
+      if(!grid) return; const ctx=grid.ctx, cell=grid.cell; grid.clear();
+      ctx.fillStyle=FIELD_BG; ctx.fillRect(grid.originX, grid.originY, cell*state.n, cell*state.n);
+      // Ziel
+      const gp=cellXY(state.goal.c, state.goal.r);
+      ctx.fillStyle='rgba(244,194,13,0.35)'; ctx.fillRect(gp.x+2, gp.y+2, cell-4, cell-4);
+      ctx.font='bold '+Math.round(cell*0.6)+'px Verdana, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText('⭐', gp.x+cell/2, gp.y+cell/2+1);
+      // Waende
+      ctx.strokeStyle=WALL; ctx.lineWidth=Math.max(3, cell*0.12); ctx.lineCap='round';
+      ctx.beginPath();
+      for(let r=0;r<state.n;r++) for(let c=0;c<state.n;c++){
+        const cc=state.cells[idx(c,r)]; const x=grid.originX+c*cell, y=grid.originY+r*cell;
+        if(cc.top){ ctx.moveTo(x,y); ctx.lineTo(x+cell,y); }
+        if(cc.left){ ctx.moveTo(x,y); ctx.lineTo(x,y+cell); }
+        if(cc.right){ ctx.moveTo(x+cell,y); ctx.lineTo(x+cell,y+cell); }
+        if(cc.bottom){ ctx.moveTo(x,y+cell); ctx.lineTo(x+cell,y+cell); }
+      }
+      ctx.stroke();
+      // Murmel
+      const bp=cellXY(state.ball.c, state.ball.r); const ccx=bp.x+cell/2, ccy=bp.y+cell/2, rr=cell*0.3;
+      const grad=ctx.createRadialGradient(ccx-rr*0.4, ccy-rr*0.4, rr*0.2, ccx, ccy, rr);
+      grad.addColorStop(0,'#9fe0ef'); grad.addColorStop(1,'#2f7e93');
+      ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(ccx,ccy,rr,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(ccx-rr*0.35, ccy-rr*0.35, rr*0.22, 0, Math.PI*2); ctx.fill();
+    }
+
+    function startGame(){
+      state.n=STAGES[state.stage].n;
+      state.cells=genMaze(state.n);
+      state.ball={c:0,r:0}; state.goal={c:state.n-1,r:state.n-1};
+      showScreen('screen-game');
+      if(!grid){ grid=Kinderspiele.Grid.create({canvas:document.getElementById('board'),cols:state.n,rows:state.n,gap:0}); }
+      if(!input){ input=Kinderspiele.Input.create({surface:document.getElementById('board-wrap'),dpad:document.getElementById('dpad'),onDir:onDir,keyboard:true}); }
+      grid.setSize(state.n,state.n); grid.resize(); draw();
+      input.enable(); state.running=true;
+    }
+    function endGame(){ const msgs=['Schön durchs Labyrinth. Magst du nochmal?','Am Ziel! Noch eine Runde?','Den Weg hast du fein gefunden!']; document.getElementById('end-message').textContent=msgs[Math.floor(Math.random()*msgs.length)]; showScreen('screen-end'); }
+    function goStart(){ state.running=false; if(input) input.disable(); showScreen('screen-start'); }
+
+    document.getElementById('hud-close').addEventListener('click', goStart);
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    window.addEventListener('resize', function(){ if(grid && state.running){ grid.resize(); draw(); } });
+    document.addEventListener('pointerdown', function(){ if(window.Kinderspiele&&Kinderspiele.Audio) Kinderspiele.Audio.ensure(); }, { once:true });
+    initStartScreen();
+    if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>

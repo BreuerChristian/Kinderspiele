@@ -1,0 +1,26 @@
+{
+  "name": "Sortier-Reihe",
+  "short_name": "Sortier",
+  "description": "Bringe die Dinge in die Reihenfolge von klein nach groß",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8efe3",
+  "theme_color": "#c97f1a",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

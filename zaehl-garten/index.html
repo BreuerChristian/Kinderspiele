@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Zähl-Garten</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#4f9d4a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Zähl-Garten">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root { --color-primary:#4f9d4a; --color-light:#b8d7b6; --color-dark:#336630; --color-bg:#e9f3e9; --radius-card:28px; --radius-btn:16px; }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'Verdana','Tahoma',sans-serif; background:var(--color-bg); color:#2a2a2a; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+    .screen { position:fixed; inset:0; display:flex; flex-direction:column; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+    .screen.hidden { display:none; }
+    #screen-start { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; padding-top:20px; overflow-y:auto; }
+    #screen-start .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-start h1 { color:var(--color-primary); font-size:2.1rem; margin-bottom:6px; }
+    #screen-start .sub { color:var(--color-dark); margin-bottom:22px; font-size:1rem; line-height:1.4; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--color-primary); text-decoration:none; font-size:0.95rem; font-weight:bold; margin-bottom:14px; padding:8px 14px; border-radius:12px; background:var(--color-light); transition:background 0.15s; }
+    .back-link:hover,.back-link:focus { background:var(--color-bg); }
+    .group { margin-bottom:22px; } .group h2 { color:var(--color-primary); font-size:1.05rem; margin-bottom:10px; font-weight:bold; }
+    .stage-list { display:flex; flex-direction:column; gap:10px; }
+    .choice { background:var(--color-bg); border:3px solid transparent; border-radius:var(--radius-btn); padding:14px 16px; font-family:inherit; font-size:1rem; color:var(--color-dark); cursor:pointer; text-align:left; transition:border-color 0.15s, transform 0.1s; }
+    .choice:hover,.choice:focus { border-color:var(--color-primary); } .choice.selected { border-color:var(--color-primary); background:var(--color-light); } .choice:active { transform:scale(0.98); }
+    .btn-primary { width:100%; padding:16px; background:var(--color-primary); color:white; border:none; border-radius:var(--radius-btn); font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; margin-top:8px; transition:transform 0.1s; }
+    .btn-primary:active { transform:scale(0.98); }
+    #screen-game { background:var(--color-bg); padding-top:max(12px,env(safe-area-inset-top)); }
+    .hud { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; padding:4px 4px 10px; }
+    .hud .stage { color:var(--color-dark); font-size:0.9rem; font-weight:bold; justify-self:start; }
+    .hud-dots { display:flex; gap:5px; align-items:center; justify-content:center; flex-wrap:wrap; max-width:220px; background:white; padding:8px 14px; border-radius:999px; box-shadow:0 2px 6px rgba(0,0,0,0.06); }
+    .hud-dots .dot { width:13px; height:13px; border-radius:50%; background:var(--color-light); box-shadow:inset 0 0 0 2px var(--color-primary); }
+    .hud-dots .dot.full { background:var(--color-primary); box-shadow:none; }
+    .hud .hud-btn { width:44px; height:44px; border:none; background:white; border-radius:50%; font-size:1.4rem; font-weight:bold; color:var(--color-primary); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.10); justify-self:end; display:flex; align-items:center; justify-content:center; }
+    .play-area { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; min-height:0; }
+    .garden { background:white; border-radius:24px; box-shadow:0 8px 24px rgba(51,102,48,0.16); padding:18px; width:min(92vw,460px); min-height:38vh; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; }
+    .garden img { width:min(15vw,64px); height:min(15vw,64px); }
+    .prompt { color:var(--color-dark); font-size:1.05rem; font-weight:bold; }
+    .numbers { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
+    .num { width:74px; height:74px; border:none; border-radius:20px; background:white; color:var(--color-dark); font-family:inherit; font-size:2rem; font-weight:bold; cursor:pointer; box-shadow:0 6px 16px rgba(51,102,48,0.16); transition:transform 0.12s, box-shadow 0.12s; }
+    .num:active { transform:scale(0.95); }
+    .num.right { background:var(--color-primary); color:white; animation:pop 0.4s ease; }
+    .num.nope { animation:settle 0.3s ease; }
+    @keyframes pop { 0%,100%{transform:scale(1);} 50%{transform:scale(1.12);} }
+    @keyframes settle { 0%{transform:scale(0.92);} 100%{transform:scale(1);} }
+    #screen-end { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; }
+    #screen-end .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-end .big { font-size:3rem; margin-bottom:8px; } #screen-end h2 { color:var(--color-primary); font-size:1.7rem; margin-bottom:10px; }
+    #screen-end p { color:var(--color-dark); margin-bottom:22px; line-height:1.4; } #screen-end .actions { display:flex; flex-direction:column; gap:10px; }
+    #screen-end .btn-secondary { padding:14px; background:white; color:var(--color-primary); border:2px solid var(--color-primary); border-radius:var(--radius-btn); font-family:inherit; font-size:1rem; font-weight:bold; cursor:pointer; text-decoration:none; display:block; }
+    @keyframes fade-in { from{opacity:0;} to{opacity:1;} } .fade-in { animation:fade-in 0.25s ease; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--color-primary); outline-offset:2px; }
+    @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation-duration:0.01ms !important; transition-duration:0.01ms !important; } }
+  </style>
+</head>
+<body>
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Zähl-Garten</h1>
+      <p class="sub">Zähle die Früchte im Garten und tippe die richtige Zahl.</p>
+      <div class="group">
+        <h2>Bis wie weit zählen?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Zahlenraum">
+          <button class="choice selected" data-stage="leicht" role="radio" aria-checked="true">Bis 3</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Bis 5</button>
+          <button class="choice"          data-stage="schwer" role="radio" aria-checked="false">Bis 9</button>
+        </div>
+      </div>
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="stage" id="hud-stage" aria-hidden="true"></span>
+      <div class="hud-dots" id="hud-dots" aria-label="geschaffte Runden"></div>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+    <div class="play-area">
+      <div class="garden" id="garden" aria-label="Garten mit Früchten"></div>
+      <p class="prompt">Wie viele sind es?</p>
+      <div class="numbers" id="numbers"></div>
+    </div>
+  </div>
+
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">🌳</div>
+      <h2 id="end-title">Schön gezählt!</h2>
+      <p id="end-message">Alles gezählt. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../_lib/audio.js"></script>
+  <!-- Zähl-Garten (druckfrei): Früchte zählen, richtige Zahl tippen. Eine
+       andere Zahl -> keine Strafe, kein Fehler-Ton (sie federt nur sanft). Zahlenraum
+       = Schwierigkeit -> Auswahl bleibt; endet von selbst nach ein paar Runden. -->
+  <script>
+    'use strict';
+    const GAME_ID = 'zaehl-garten';
+    const PREFS_KEY = GAME_ID + '-prefs';
+    const FRUITS = ['apfel','banane','erdbeere','kirsche','birne','traube'];
+    const ROUNDS = 6;
+    const STAGES = { leicht:{label:'Bis 3',max:3}, mittel:{label:'Bis 5',max:5}, schwer:{label:'Bis 9',max:9} };
+    const state = { stage:'leicht', max:3, found:0, count:0, locked:false };
+
+    function loadPrefs(){ try{const r=localStorage.getItem(PREFS_KEY);return r?JSON.parse(r):{};}catch(e){return {};} }
+    function savePrefs(p){ try{localStorage.setItem(PREFS_KEY,JSON.stringify(p));}catch(e){} }
+    function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');}); const el=document.getElementById(id); el.classList.remove('hidden'); el.classList.add('fade-in'); setTimeout(function(){el.classList.remove('fade-in');},300); }
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;} return a; }
+    function url(m){ return '../_lib/icons/'+m+'.svg'; }
+
+    function initStartScreen(){
+      const prefs=loadPrefs(); if(prefs.stage&&STAGES[prefs.stage]) state.stage=prefs.stage;
+      document.querySelectorAll('#screen-start .choice').forEach(function(btn){
+        const on=btn.dataset.stage===state.stage; btn.classList.toggle('selected',on); btn.setAttribute('aria-checked',String(on));
+        btn.addEventListener('click',function(){ state.stage=btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function(b){const sel=b===btn;b.classList.toggle('selected',sel);b.setAttribute('aria-checked',String(sel));});
+          savePrefs({stage:state.stage}); });
+      });
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+    function buildDots(){ const w=document.getElementById('hud-dots'); w.innerHTML=''; for(let i=0;i<ROUNDS;i++){const d=document.createElement('span');d.className='dot';w.appendChild(d);} }
+    function updateDots(){ const d=document.querySelectorAll('#hud-dots .dot'); for(let i=0;i<d.length;i++) d[i].classList.toggle('full', i<state.found); }
+
+    function startGame(){ state.max=STAGES[state.stage].max; state.found=0; state.locked=false; showScreen('screen-game'); buildDots(); updateDots(); nextRound(); }
+
+    function nextRound(){
+      state.locked=false;
+      state.count = 1 + Math.floor(Math.random()*state.max);
+      const fruit = FRUITS[Math.floor(Math.random()*FRUITS.length)];
+      const g=document.getElementById('garden'); g.innerHTML='';
+      for(let i=0;i<state.count;i++){ const img=document.createElement('img'); img.src=url(fruit); img.alt='Frucht'; g.appendChild(img); }
+      // Zahl-Optionen: richtige + 2 Nachbarn im Bereich
+      const cand=[]; for(let d=-2;d<=2;d++){ const n=state.count+d; if(d!==0 && n>=1 && n<=state.max) cand.push(n); }
+      shuffle(cand); const opts=shuffle([state.count, cand[0], cand[1]].filter(function(v,i,a){return v!=null && a.indexOf(v)===i;}));
+      const nums=document.getElementById('numbers'); nums.innerHTML='';
+      opts.forEach(function(n){ const b=document.createElement('button'); b.className='num'; b.type='button'; b.textContent=String(n); b.setAttribute('aria-label',n+' '); b.addEventListener('click',function(){onPick(b,n);}); nums.appendChild(b); });
+    }
+    function onPick(b,n){
+      if(state.locked) return;
+      if(n===state.count){ state.locked=true; b.classList.add('right'); Kinderspiele.Audio.correct(); state.found++; updateDots();
+        if(state.found>=ROUNDS) setTimeout(endGame,650); else setTimeout(nextRound,750);
+      } else { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); Kinderspiele.Audio.tap(); }
+    }
+    function endGame(){ const msgs=['Alles gezählt. Magst du nochmal?','So gut gezählt! Noch eine Runde?','Das hast du fein gemacht!']; document.getElementById('end-message').textContent=msgs[Math.floor(Math.random()*msgs.length)]; showScreen('screen-end'); }
+
+    document.getElementById('hud-close').addEventListener('click', function(){ showScreen('screen-start'); });
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.addEventListener('pointerdown', function(){ if(window.Kinderspiele&&Kinderspiele.Audio) Kinderspiele.Audio.ensure(); }, { once:true });
+    initStartScreen();
+    if('serviceWorker' in navigator){ window.addEventListener('load',function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>

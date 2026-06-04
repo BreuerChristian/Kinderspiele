@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Blume gießen</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#86b817">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Blume gießen">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root { --color-primary:#86b817; --color-light:#cee2a2; --color-dark:#57770e; --color-bg:#f0f6e3; --radius-card:28px; --radius-btn:16px; }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { height:100%; overflow:hidden; font-family:'Verdana','Tahoma',sans-serif; background:var(--color-bg); color:#2a2a2a; user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+    .screen { position:fixed; inset:0; display:flex; flex-direction:column; padding-left:max(16px,env(safe-area-inset-left)); padding-right:max(16px,env(safe-area-inset-right)); padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+    .screen.hidden { display:none; }
+    #screen-start { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; padding-top:20px; overflow-y:auto; }
+    #screen-start .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-start h1 { color:var(--color-primary); font-size:2.1rem; margin-bottom:6px; }
+    #screen-start .sub { color:var(--color-dark); margin-bottom:22px; font-size:1rem; line-height:1.4; }
+    .back-link { display:inline-flex; align-items:center; gap:6px; color:var(--color-primary); text-decoration:none; font-size:0.95rem; font-weight:bold; margin-bottom:14px; padding:8px 14px; border-radius:12px; background:var(--color-light); transition:background 0.15s; }
+    .back-link:hover,.back-link:focus { background:var(--color-bg); }
+    .btn-primary { width:100%; padding:16px; background:var(--color-primary); color:white; border:none; border-radius:var(--radius-btn); font-family:inherit; font-size:1.1rem; font-weight:bold; cursor:pointer; margin-top:8px; transition:transform 0.1s; }
+    .btn-primary:active { transform:scale(0.98); }
+    #screen-game { background:linear-gradient(180deg,#eaf4f8 0%, var(--color-bg) 60%); padding-top:max(12px,env(safe-area-inset-top)); }
+    .hud { display:grid; grid-template-columns:1fr auto; align-items:center; gap:10px; padding:4px 4px 6px; }
+    .hud .hint { color:var(--color-dark); font-size:0.95rem; font-weight:bold; justify-self:start; }
+    .hud .hud-btn { width:44px; height:44px; border:none; background:white; border-radius:50%; font-size:1.4rem; font-weight:bold; color:var(--color-primary); cursor:pointer; box-shadow:0 2px 6px rgba(0,0,0,0.10); justify-self:end; display:flex; align-items:center; justify-content:center; }
+    .play-area { flex:1; min-height:0; }
+    #board { width:100%; height:100%; display:block; touch-action:none; }
+    #screen-end { background:linear-gradient(135deg,var(--color-bg) 0%,var(--color-light) 100%); justify-content:center; align-items:center; }
+    #screen-end .card { background:white; border-radius:var(--radius-card); padding:32px 28px; max-width:480px; width:100%; box-shadow:0 18px 50px rgba(0,0,0,0.18); text-align:center; }
+    #screen-end .big { font-size:3rem; margin-bottom:8px; } #screen-end h2 { color:var(--color-primary); font-size:1.7rem; margin-bottom:10px; }
+    #screen-end p { color:var(--color-dark); margin-bottom:22px; line-height:1.4; } #screen-end .actions { display:flex; flex-direction:column; gap:10px; }
+    #screen-end .btn-secondary { padding:14px; background:white; color:var(--color-primary); border:2px solid var(--color-primary); border-radius:var(--radius-btn); font-family:inherit; font-size:1rem; font-weight:bold; cursor:pointer; text-decoration:none; display:block; }
+    @keyframes fade-in { from{opacity:0;} to{opacity:1;} } .fade-in { animation:fade-in 0.25s ease; }
+    button:focus-visible,a:focus-visible { outline:3px solid var(--color-primary); outline-offset:2px; }
+  </style>
+</head>
+<body>
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Blume gießen</h1>
+      <p class="sub">Tippe auf die Pflanze, um sie zu gießen. Mit jedem Schluck Wasser wächst sie — bis sie ganz aufblüht.</p>
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="hint">Tipp zum Gießen 💧</span>
+      <button class="hud-btn" id="hud-close" aria-label="Zurück zum Start">×</button>
+    </div>
+    <div class="play-area"><canvas id="board"></canvas></div>
+  </div>
+
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">🌸</div>
+      <h2 id="end-title">Sie blüht!</h2>
+      <p id="end-message">Deine Blume ist aufgeblüht. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal gießen</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="../_lib/audio.js"></script>
+  <script src="../_lib/loop.js"></script>
+  <!-- Blume gießen (druckfrei): jeder Tipp gibt Wasser, die Pflanze waechst
+       sanft weiter. Kein Timer, keine Wertung, kein Über-/Untergießen-Fehler.
+       Fertig, wenn die Blume aufgeblueht ist -> warmes Ende. Eine Variante. -->
+  <script>
+    'use strict';
+    const GAME_ID = 'blume-giessen';
+    const PETAL = '#ef6aa6';
+    const state = { growth: 0, target: 0, drops: [], running: false, ended: false };
+    let canvas, ctx, dpr = 1, W = 0, H = 0, loop = null;
+
+    function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.add('hidden');}); const el=document.getElementById(id); el.classList.remove('hidden'); el.classList.add('fade-in'); setTimeout(function(){el.classList.remove('fade-in');},300); }
+    function resizeCanvas(){ dpr=window.devicePixelRatio||1; const r=canvas.getBoundingClientRect(); W=r.width; H=r.height; canvas.width=Math.round(W*dpr); canvas.height=Math.round(H*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); }
+
+    function water(){
+      if (state.ended) return;
+      state.target = Math.min(1, state.target + 0.085);
+      const baseX = W/2;
+      for (let i=0;i<5;i++) state.drops.push({ x: baseX + (Math.random()-0.5)*W*0.3, y: H*0.12 + Math.random()*20, vy: 220+Math.random()*120, life: 1 });
+      Kinderspiele.Audio.tone(520 + state.target*420, 0.12, 0.045, 'sine');
+    }
+
+    function frame(dtMs){
+      const dt = Math.min(dtMs,60)/1000;
+      state.growth += (state.target - state.growth) * Math.min(1, dt*5);
+      for (let i=state.drops.length-1;i>=0;i--){ const d=state.drops[i]; d.y+=d.vy*dt; d.life-=dt*1.6; if (d.life<=0 || d.y>H*0.82) state.drops.splice(i,1); }
+      drawScene();
+      if (!state.ended && state.target>=1 && state.growth>0.985) { state.ended=true; Kinderspiele.Audio.correct(); setTimeout(endGame, 900); }
+    }
+
+    function drawScene(){
+      ctx.clearRect(0,0,W,H);
+      const groundY = H*0.84, cx = W/2;
+      // Topf
+      const potW = Math.min(W*0.34, 180), potH = potW*0.5;
+      ctx.fillStyle = '#c9772f';
+      ctx.beginPath(); ctx.moveTo(cx-potW/2, groundY); ctx.lineTo(cx+potW/2, groundY); ctx.lineTo(cx+potW*0.38, groundY+potH); ctx.lineTo(cx-potW*0.38, groundY+potH); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#dd8a44'; ctx.fillRect(cx-potW/2-6, groundY-16, potW+12, 18);
+      // Erde
+      ctx.fillStyle = '#6b4423'; ctx.beginPath(); ctx.ellipse(cx, groundY-6, potW/2-4, 8, 0, 0, Math.PI*2); ctx.fill();
+      const g = state.growth;
+      const stemH = (H*0.5) * g;
+      const topY = groundY - 8 - stemH;
+      // Stiel
+      if (g > 0.02) {
+        ctx.strokeStyle = '#4f9d35'; ctx.lineWidth = Math.max(6, W*0.018); ctx.lineCap='round';
+        ctx.beginPath(); ctx.moveTo(cx, groundY-8);
+        ctx.quadraticCurveTo(cx + Math.sin(g*3)*10, (groundY-8+topY)/2, cx, topY); ctx.stroke();
+      }
+      // Blätter
+      function leaf(side, at){ if (g < at) return; const ly = groundY - 8 - stemH*(at/1); const s = Math.min(1,(g-at)/0.2); ctx.fillStyle='#5cb53e'; ctx.save(); ctx.translate(cx, ly); ctx.scale(side*s, s); ctx.beginPath(); ctx.ellipse(36,0,40,18,-0.5,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+      leaf(1, 0.3); leaf(-1, 0.5);
+      // Blüte
+      if (g > 0.62) {
+        const b = Math.min(1,(g-0.62)/0.38);
+        const r = (W*0.07) * b + 4;
+        for (let i=0;i<6;i++){ const a=i*Math.PI/3 - Math.PI/2; ctx.fillStyle=PETAL; ctx.beginPath(); ctx.ellipse(cx+Math.cos(a)*r*1.05, topY+Math.sin(a)*r*1.05, r*0.7, r*0.5, a, 0, Math.PI*2); ctx.fill(); }
+        ctx.fillStyle='#ffd23f'; ctx.beginPath(); ctx.arc(cx, topY, r*0.62, 0, Math.PI*2); ctx.fill();
+      } else if (g > 0.45) {
+        ctx.fillStyle='#7cc04e'; ctx.beginPath(); ctx.ellipse(cx, topY, 14, 20, 0, 0, Math.PI*2); ctx.fill();   // Knospe
+      }
+      // Wassertropfen
+      ctx.fillStyle = 'rgba(90,170,220,0.85)';
+      for (const d of state.drops){ ctx.globalAlpha = Math.max(0,Math.min(1,d.life)); ctx.beginPath(); ctx.ellipse(d.x, d.y, 5, 8, 0, 0, Math.PI*2); ctx.fill(); }
+      ctx.globalAlpha = 1;
+    }
+
+    function startGame(){
+      showScreen('screen-game');
+      if (!canvas) { canvas=document.getElementById('board'); ctx=canvas.getContext('2d'); canvas.addEventListener('pointerdown', water); }
+      resizeCanvas();
+      state.growth=0; state.target=0; state.drops=[]; state.ended=false;
+      if (!loop) loop = Kinderspiele.Loop.create({ onFrame: frame });
+      state.running=true; loop.start();
+    }
+    function endGame(){ state.running=false; if(loop) loop.stop(); showScreen('screen-end'); }
+    function goStart(){ state.running=false; if(loop) loop.stop(); showScreen('screen-start'); }
+
+    document.getElementById('hud-close').addEventListener('click', goStart);
+    document.getElementById('btn-start').addEventListener('click', startGame);
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    window.addEventListener('resize', function(){ if (canvas && state.running){ resizeCanvas(); drawScene(); } });
+    document.addEventListener('visibilitychange', function(){ if (!loop) return; if (document.hidden) loop.stop(); else if (state.running) loop.start(); });
+    document.addEventListener('pointerdown', function(){ if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure(); }, { once:true });
+    if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('service-worker.js').catch(function(){}); }); }
+  </script>
+</body>
+</html>
