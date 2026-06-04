@@ -1,4 +1,4 @@
-const CACHE = 'formen-einpassen-v1';
+const CACHE = 'formen-einpassen-v2';
 const ASSETS = [
   './',
   './index.html',

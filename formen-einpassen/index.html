@@ -221,16 +221,7 @@
     <div class="card">
       <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
       <h1>Formen einpassen</h1>
-      <p class="sub">Schiebe und drehe die Formen, bis eine Reihe ganz voll ist — dann löst sie sich ruhig auf.</p>
-
-      <div class="group">
-        <h2>Wie viele Reihen möchtest du auflösen?</h2>
-        <div class="stage-list" role="radiogroup" aria-label="Anzahl Reihen">
-          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Ein paar — 2 Reihen</button>
-          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mehr — 4 Reihen</button>
-          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Viele — 6 Reihen</button>
-        </div>
-      </div>
+      <p class="sub">Schiebe und drehe die Formen. Volle Reihen lösen sich ruhig auf — gebaut wird, so lange Platz ist.</p>
 
       <button id="btn-start" class="btn-primary">Los geht's</button>
     </div>
@@ -239,15 +230,14 @@
   <!-- ====================== GAME-SCREEN ====================== -->
   <div id="screen-game" class="screen hidden">
     <div class="hud">
-      <span class="stage" id="hud-stage">Ein paar</span>
-      <div class="hud-dots" id="hud-dots" aria-label="aufgelöste Reihen"></div>
+      <span class="stage" id="hud-stage" aria-hidden="true"></span>
+      <span></span>
       <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
     </div>
 
     <div class="play-area">
       <div class="board-wrap" id="board-wrap">
         <canvas id="board"></canvas>
-        <div class="toast" id="toast" role="status"></div>
       </div>
       <div id="dpad"></div>
     </div>
@@ -258,10 +248,9 @@
     <div class="card">
       <div class="big" aria-hidden="true">🧩</div>
       <h2 id="end-title">Schön gebaut!</h2>
-      <p id="end-message">Alle Reihen aufgelöst. Magst du nochmal?</p>
+      <p id="end-message">Das Feld ist voll geworden. Magst du nochmal?</p>
       <div class="actions">
         <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
-        <button class="btn-secondary" id="btn-restage">Andere Menge</button>
         <a class="btn-secondary" href="../">Zur Übersicht</a>
       </div>
     </div>
@@ -273,24 +262,18 @@
   <script src="../_lib/grid.js"></script>
 
   <!-- ====================== SPIEL-LOGIK ======================
-       Formen einpassen (Tetris, druckfrei): Der Stein faellt NIE von selbst,
-       nur auf Kind-Aktion (runter-Taste). Volle Reihe loest sich ruhig auf,
-       ohne Aufploppen. Volles Brett = warme Einladung neu zu bauen, kein
-       Verlieren. Keine Zahlenwertung, kein Timer, kein Beschleunigen. -->
+       Formen einpassen (Tetris, druckfrei): EINE Variante, keine Stufenwahl.
+       Der Stein faellt NIE von selbst, nur auf Kind-Aktion (runter-Taste).
+       Volle Reihe loest sich ruhig auf und schafft wieder Platz. Gebaut wird,
+       bis kein Platz mehr ist -- dann endet es ruhig (warm, ohne Strafe). Kein
+       Zaehler, kein Timer, kein Beschleunigen. -->
   <script>
     'use strict';
 
     const GAME_ID = 'formen-einpassen';
-    const PREFS_KEY = GAME_ID + '-prefs';
 
     const COLS = 8;
     const ROWS = 12;
-
-    const STAGES = {
-      klein:  { label: 'Ein paar', target: 2 },
-      mittel: { label: 'Mehr',     target: 4 },
-      gross:  { label: 'Viele',    target: 6 }
-    };
 
     // Tetromino-Formen als Zell-Offsets um einen Drehpunkt (0,0).
     // Drehung im Uhrzeigersinn: (x,y) -> (-y,x). O ist symmetrisch.
@@ -308,9 +291,6 @@
     const FIELD_LINE = '#e3d8f2';
 
     const state = {
-      stage: 'klein',
-      target: 2,
-      cleared: 0,
       board: [],        // ROWS x COLS, null oder Farbe
       piece: null,      // { cells:[[x,y]], color, x, y }
       running: false
@@ -318,16 +298,6 @@
 
     let grid = null;
     let input = null;
-    let toastTimer = 0;
-
-    // --- LocalStorage ---
-    function loadPrefs() {
-      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
-      catch (e) { return {}; }
-    }
-    function savePrefs(p) {
-      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
-    }
 
     // --- Screen-Wechsel ---
     function showScreen(id) {
@@ -340,42 +310,7 @@
 
     // --- Start-Screen ---
     function initStartScreen() {
-      const prefs = loadPrefs();
-      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
-
-      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
-        const on = btn.dataset.stage === state.stage;
-        btn.classList.toggle('selected', on);
-        btn.setAttribute('aria-checked', String(on));
-        btn.addEventListener('click', function () {
-          state.stage = btn.dataset.stage;
-          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
-            const sel = b === btn;
-            b.classList.toggle('selected', sel);
-            b.setAttribute('aria-checked', String(sel));
-          });
-          savePrefs({ stage: state.stage });
-        });
-      });
-
       document.getElementById('btn-start').addEventListener('click', startGame);
-    }
-
-    // --- Fortschritts-Dots ---
-    function buildDots() {
-      const wrap = document.getElementById('hud-dots');
-      wrap.innerHTML = '';
-      for (let i = 0; i < state.target; i++) {
-        const d = document.createElement('span');
-        d.className = 'dot';
-        wrap.appendChild(d);
-      }
-    }
-    function updateDots() {
-      const dots = document.querySelectorAll('#hud-dots .dot');
-      for (let i = 0; i < dots.length; i++) {
-        dots[i].classList.toggle('full', i < state.cleared);
-      }
     }
 
     // --- Brett-Setup ---
@@ -390,11 +325,7 @@
     }
 
     function setupRound() {
-      state.target = STAGES[state.stage].target;
-      state.cleared = 0;
       state.board = emptyBoard();
-      buildDots();
-      updateDots();
       spawnPiece();
     }
 
@@ -410,12 +341,13 @@
     }
 
     function spawnPiece() {
-      let p = randomPiece();
+      const p = randomPiece();
       if (!fits(p, p.x, p.y, p.cells)) {
-        // Brett zu voll: keine Strafe -- sanft abräumen und weiterbauen.
-        inviteRebuild();
-        state.board = emptyBoard();
-        p = randomPiece();
+        // Kein Platz mehr fuer einen neuen Stein -> ruhiges Ende (warm, keine Strafe).
+        state.piece = null;
+        draw();
+        endGame();
+        return;
       }
       state.piece = p;
       draw();
@@ -472,15 +404,7 @@
       }
       const lines = clearFullRows();
       if (lines > 0) {
-        state.cleared += lines;
-        updateDots();
-        Kinderspiele.Audio.correct();
-        if (state.cleared >= state.target) {
-          state.piece = null;
-          draw();
-          endGame();
-          return;
-        }
+        Kinderspiele.Audio.correct();   // volle Reihe loest sich ruhig auf
       } else {
         Kinderspiele.Audio.tap();
       }
@@ -504,14 +428,6 @@
         }
       }
       return lines;
-    }
-
-    function inviteRebuild() {
-      const t = document.getElementById('toast');
-      t.textContent = 'Voll! Wir bauen einfach neu. 🙂';
-      t.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1600);
     }
 
     // --- Zeichnen ---
@@ -559,7 +475,6 @@
     // --- Spiel-Steuerung ---
     function startGame() {
       showScreen('screen-game');
-      document.getElementById('hud-stage').textContent = STAGES[state.stage].label;
 
       if (!grid) {
         grid = Kinderspiele.Grid.create({
@@ -587,9 +502,9 @@
       state.running = false;
       if (input) input.disable();
       const msgs = [
-        'Alle Reihen aufgelöst. Magst du nochmal?',
-        'Schön eingepasst! Noch eine Runde?',
-        'Das hast du fein gebaut!'
+        'Das Feld ist voll geworden. Magst du nochmal?',
+        'Schön eingepasst! Magst du nochmal bauen?',
+        'Kein Platz mehr — das hast du fein gebaut!'
       ];
       document.getElementById('end-message').textContent =
         msgs[Math.floor(Math.random() * msgs.length)];
@@ -605,7 +520,6 @@
     // --- Buttons ---
     document.getElementById('hud-close').addEventListener('click', goStart);
     document.getElementById('btn-replay').addEventListener('click', startGame);
-    document.getElementById('btn-restage').addEventListener('click', goStart);
 
     // --- Resize ---
     window.addEventListener('resize', function () {

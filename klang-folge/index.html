@@ -195,16 +195,7 @@
     <div class="card">
       <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
       <h1>Klang-Folge</h1>
-      <p class="sub">Schau und hör zu, welche Felder leuchten — und tippe die Folge danach nach.</p>
-
-      <div class="group">
-        <h2>Wie lang soll die Folge werden?</h2>
-        <div class="stage-list" role="radiogroup" aria-label="Länge der Folge">
-          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Kurz — 4 Töne</button>
-          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mittel — 6 Töne</button>
-          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Lang — 8 Töne</button>
-        </div>
-      </div>
+      <p class="sub">Schau und hör zu, welche Felder leuchten — und tippe die Folge danach nach. Sie wird mit jeder Runde ein Stück länger.</p>
 
       <button id="btn-start" class="btn-primary">Los geht's</button>
     </div>
@@ -213,8 +204,8 @@
   <!-- ====================== GAME-SCREEN ====================== -->
   <div id="screen-game" class="screen hidden">
     <div class="hud">
-      <span class="stage" id="hud-stage">Kurz</span>
-      <div class="hud-dots" id="hud-dots" aria-label="geschaffte Länge"></div>
+      <span class="stage" id="hud-stage" aria-hidden="true"></span>
+      <div class="hud-dots" id="hud-dots" aria-label="Länge der Melodie"></div>
       <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
     </div>
 
@@ -228,11 +219,10 @@
   <div id="screen-end" class="screen hidden">
     <div class="card">
       <div class="big" aria-hidden="true">🎵</div>
-      <h2 id="end-title">Schön gemerkt!</h2>
-      <p id="end-message">Die ganze Folge geschafft. Magst du nochmal?</p>
+      <h2 id="end-title">Schöne Melodie!</h2>
+      <p id="end-message">Magst du nochmal?</p>
       <div class="actions">
         <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
-        <button class="btn-secondary" id="btn-restage">Andere Länge</button>
         <a class="btn-secondary" href="../">Zur Übersicht</a>
       </div>
     </div>
@@ -242,16 +232,15 @@
   <script src="../_lib/audio.js"></script>
 
   <!-- ====================== SPIEL-LOGIK ======================
-       Klang-Folge (Simon, ruhig): die Folge waechst um EINEN Ton pro Runde,
-       das Tempo bleibt IMMER gleich (nie schneller). Ein anderes Feld getippt?
-       Keine Strafe, kein Fehler-Ton -- die gleiche Folge wird ruhig nochmal
-       gezeigt, das Kind darf erneut probieren. Fertig, wenn die Ziel-Länge
-       geschafft ist. Fortschritt = fuellende Dots, keine Zahl/Wertung. -->
+       Klang-Folge (Simon, ruhig): EINE Variante, keine Stufenwahl. Die Folge
+       waechst um EINEN Ton pro Runde, das Tempo bleibt IMMER gleich (nie
+       schneller). Man spielt so lange, bis ein anderes Feld getippt wird --
+       dann endet die Melodie ruhig (warm, ohne Strafe, kein Fehler-Ton, keine
+       Wertung). Die Laenge zeigt sich als wachsende Dots, nicht als Zahl. -->
   <script>
     'use strict';
 
     const GAME_ID = 'klang-folge';
-    const PREFS_KEY = GAME_ID + '-prefs';
 
     // Vier Felder mit fester Farbe + Ton (angenehme Tonleiter G-C-E-G).
     const PADS = [
@@ -261,34 +250,16 @@
       { color: '#6cc07a', freq: 784.00 }
     ];
 
-    const STAGES = {
-      klein:  { label: 'Kurz',   target: 4 },
-      mittel: { label: 'Mittel', target: 6 },
-      gross:  { label: 'Lang',   target: 8 }
-    };
-
     // Feste, ruhige Taktung -- wird NIE schneller.
     const PLAY_STEP = 680;   // Abstand zwischen den Toenen beim Vorzeigen
     const FLASH_MS  = 420;   // wie lange ein Feld aufleuchtet
 
     const state = {
-      stage: 'klein',
-      target: 4,
       seq: [],
       inputIdx: 0,
-      done: 0,
       playing: false,
       token: 0       // bricht laufendes Vorzeigen ab, wenn man das Spiel verlaesst
     };
-
-    // --- LocalStorage ---
-    function loadPrefs() {
-      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
-      catch (e) { return {}; }
-    }
-    function savePrefs(p) {
-      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
-    }
 
     // --- Screen-Wechsel ---
     function showScreen(id) {
@@ -303,24 +274,6 @@
 
     // --- Start-Screen ---
     function initStartScreen() {
-      const prefs = loadPrefs();
-      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
-
-      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
-        const on = btn.dataset.stage === state.stage;
-        btn.classList.toggle('selected', on);
-        btn.setAttribute('aria-checked', String(on));
-        btn.addEventListener('click', function () {
-          state.stage = btn.dataset.stage;
-          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
-            const sel = b === btn;
-            b.classList.toggle('selected', sel);
-            b.setAttribute('aria-checked', String(sel));
-          });
-          savePrefs({ stage: state.stage });
-        });
-      });
-
       document.getElementById('btn-start').addEventListener('click', startGame);
     }
 
@@ -342,19 +295,15 @@
       });
     }
 
-    // --- Fortschritts-Dots ---
-    function buildDots() {
+    // --- Laenge der Melodie als wachsende Dots (kein Zaehler, keine Wertung) ---
+    function renderDots(n) {
       const wrap = document.getElementById('hud-dots');
       wrap.innerHTML = '';
-      for (let i = 0; i < state.target; i++) {
+      for (let i = 0; i < n; i++) {
         const d = document.createElement('span');
-        d.className = 'dot';
+        d.className = 'dot full';
         wrap.appendChild(d);
       }
-    }
-    function updateDots() {
-      const dots = document.querySelectorAll('#hud-dots .dot');
-      for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('full', i < state.done);
     }
 
     // --- Aufleuchten + Ton ---
@@ -400,49 +349,39 @@
       if (i === state.seq[state.inputIdx]) {
         state.inputIdx++;
         if (state.inputIdx === state.seq.length) {
-          // Runde geschafft
+          // Runde geschafft -> die Melodie waechst um einen Ton
           state.playing = true;            // bis zur naechsten Runde sperren
-          state.done = state.seq.length;
-          updateDots();
-          if (state.seq.length >= state.target) {
-            setHint('Geschafft! 🎉');
-            setTimeout(endGame, 700);
-          } else {
-            setHint('Schön! Weiter so …');
-            setTimeout(nextRound, 850);
-          }
+          renderDots(state.seq.length);
+          setHint('Schön! Weiter so …');
+          setTimeout(nextRound, 850);
         }
       } else {
-        // Anderes Feld: keine Strafe -- ruhig nochmal zeigen, gleiche Folge
+        // Anderes Feld -> die Melodie endet hier, ruhig und ohne Strafe
         state.playing = true;
-        setHint('Schau nochmal …');
-        setTimeout(playSequence, 800);
+        flash(state.seq[state.inputIdx]);   // freundlich zeigen, welcher Ton dran war
+        setTimeout(endGame, 650);
       }
     }
 
     // --- Spiel-Steuerung ---
     function startGame() {
-      const cfg = STAGES[state.stage];
-      state.target = cfg.target;
       state.seq = [];
       state.inputIdx = 0;
-      state.done = 0;
       state.token++;
 
       showScreen('screen-game');
-      document.getElementById('hud-stage').textContent = cfg.label;
       buildPads();
-      buildDots();
-      updateDots();
+      renderDots(0);
       setTimeout(nextRound, 350);
     }
 
     function endGame() {
       state.token++;     // evtl. laufendes Vorzeigen stoppen
+      state.playing = true;
       const msgs = [
-        'Die ganze Folge geschafft. Magst du nochmal?',
-        'So ein gutes Gedächtnis! Noch eine Runde?',
-        'Fein nachgespielt!'
+        'Schöne Melodie gespielt! Magst du nochmal?',
+        'Was für eine lange Melodie! Noch eine?',
+        'Schön nachgespielt!'
       ];
       document.getElementById('end-message').textContent =
         msgs[Math.floor(Math.random() * msgs.length)];
@@ -458,7 +397,6 @@
     // --- Buttons ---
     document.getElementById('hud-close').addEventListener('click', goStart);
     document.getElementById('btn-replay').addEventListener('click', startGame);
-    document.getElementById('btn-restage').addEventListener('click', goStart);
 
     // --- Audio einmal beim ersten Tap warmlaufen lassen (iOS) ---
     document.addEventListener('pointerdown', function () {

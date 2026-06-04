@@ -1,4 +1,4 @@
-const CACHE = 'klang-folge-v1';
+const CACHE = 'klang-folge-v2';
 const ASSETS = [
   './',
   './index.html',

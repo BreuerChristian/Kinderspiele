@@ -22,10 +22,16 @@ und streichen den **Druck**. Konkret pro Spiel:
 - **Raupe füttern (Snake)** — Steuern + Sammeln + Wachsen. Wand = sanfter
   Stopp (kein Tod). Kein Sich-selbst-Beißen-Game-Over. Kein Score: das
   *Länger-Werden* ist die sichtbare Belohnung. Tempo fix und langsam,
-  ändert sich nie.
+  ändert sich nie. **Eine** Variante, keine Stufenwahl, kein Frucht-Ziel —
+  gespielt wird, bis die Raupe das ganze Feld füllt.
 - **Formen einpassen (Tetris)** — räumliches Denken. Stein fällt **nur** auf
-  Kind-Aktion, nie von selbst. Volle Wand = warme Einladung neu zu bauen,
-  kein „Game Over". Volle Reihe löst sich ruhig auf, kein Punkte-Pop.
+  Kind-Aktion, nie von selbst. Volle Reihe löst sich ruhig auf und schafft
+  wieder Platz. **Eine** Variante, keine Stufenwahl. Gebaut wird, bis kein
+  Platz mehr ist — dann ein ruhiges, warmes Ende („schön gebaut, nochmal?"),
+  nie ein rotes „Verloren!", kein Punkte-Pop.
+- **Klang-Folge (Simon)** — Hören + Merken. Tempo konstant, nie schneller.
+  **Eine** Variante: die Melodie wächst endlos, bis ein anderes Feld getippt
+  wird — dann endet sie ruhig und warm, ohne Fehler-Ton/Strafe.
 - **Mario / Jump'n'Run** — vorerst zurückgestellt (Reflexe + Tod schwer zu
   entschärfen). Falls später: ruhiges Erkunden/Sammeln, keine Gegner, kein
   Fall-Tod.

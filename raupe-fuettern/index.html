@@ -209,16 +209,7 @@
     <div class="card">
       <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
       <h1>Raupe füttern</h1>
-      <p class="sub">Steuere die Raupe zum Obst. Mit jedem Stück wird sie ein Stück länger.</p>
-
-      <div class="group">
-        <h2>Wie groß soll der Garten sein?</h2>
-        <div class="stage-list" role="radiogroup" aria-label="Gartengröße">
-          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Kleiner Garten — 5 Früchte</button>
-          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mittlerer Garten — 8 Früchte</button>
-          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Großer Garten — 12 Früchte</button>
-        </div>
-      </div>
+      <p class="sub">Steuere die Raupe zum Obst. Mit jedem Stück wird sie ein Stück länger — so lange, bis der ganze Garten voll ist.</p>
 
       <button id="btn-start" class="btn-primary">Los geht's</button>
     </div>
@@ -227,8 +218,8 @@
   <!-- ====================== GAME-SCREEN ====================== -->
   <div id="screen-game" class="screen hidden">
     <div class="hud">
-      <span class="stage" id="hud-stage">Kleiner Garten</span>
-      <div class="hud-dots" id="hud-dots" aria-label="gesammelte Früchte"></div>
+      <span class="stage" id="hud-stage" aria-hidden="true"></span>
+      <span></span>
       <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
     </div>
 
@@ -244,11 +235,10 @@
   <div id="screen-end" class="screen hidden">
     <div class="card">
       <div class="big" aria-hidden="true">🐛🍃</div>
-      <h2 id="end-title">Deine Raupe ist satt!</h2>
-      <p id="end-message">Sie ist schön lang geworden. Magst du nochmal?</p>
+      <h2 id="end-title">Der Garten ist voll!</h2>
+      <p id="end-message">Die Raupe hat alles gefüllt. Magst du nochmal?</p>
       <div class="actions">
         <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
-        <button class="btn-secondary" id="btn-restage">Andere Größe</button>
         <a class="btn-secondary" href="../">Zur Übersicht</a>
       </div>
     </div>
@@ -265,14 +255,9 @@
     'use strict';
 
     const GAME_ID = 'raupe-fuettern';
-    const PREFS_KEY = GAME_ID + '-prefs';
     const STEP_MS = 430;           // konstant & langsam -- NIE beschleunigen
-
-    const STAGES = {
-      klein:  { label: 'Kleiner Garten',  grid: 9,  target: 5 },
-      mittel: { label: 'Mittlerer Garten', grid: 11, target: 8 },
-      gross:  { label: 'Großer Garten',   grid: 13, target: 12 }
-    };
+    const GRID = 7;                // EIN Garten, keine Auswahl -- gespielt wird,
+                                   // bis die Raupe das ganze 7x7-Feld fuellt
 
     const DX = { up: 0, down: 0, left: -1, right: 1 };
     const DY = { up: -1, down: 1, left: 0, right: 0 };
@@ -286,30 +271,18 @@
     const FIELD_LINE = '#dcecd8';
 
     const state = {
-      stage: 'klein',
-      cols: 9, rows: 9,
+      cols: GRID, rows: GRID,
       snake: [],          // [{x,y}] -- snake[0] ist der Kopf
       dir: 'right',
       nextDir: 'right',
       food: null,
       fruitColor: FRUITS[0],
-      eaten: 0,
-      target: 5,
       running: false
     };
 
     let grid = null;
     let loop = null;
     let input = null;
-
-    // --- LocalStorage ---
-    function loadPrefs() {
-      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
-      catch (e) { return {}; }
-    }
-    function savePrefs(p) {
-      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
-    }
 
     // --- Screen-Wechsel ---
     function showScreen(id) {
@@ -322,34 +295,13 @@
 
     // --- Start-Screen ---
     function initStartScreen() {
-      const prefs = loadPrefs();
-      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
-
-      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
-        const on = btn.dataset.stage === state.stage;
-        btn.classList.toggle('selected', on);
-        btn.setAttribute('aria-checked', String(on));
-        btn.addEventListener('click', function () {
-          state.stage = btn.dataset.stage;
-          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
-            const sel = b === btn;
-            b.classList.toggle('selected', sel);
-            b.setAttribute('aria-checked', String(sel));
-          });
-          savePrefs({ stage: state.stage });
-        });
-      });
-
       document.getElementById('btn-start').addEventListener('click', startGame);
     }
 
     // --- Setup pro Runde ---
     function setupRound() {
-      const cfg = STAGES[state.stage];
-      state.cols = cfg.grid;
-      state.rows = cfg.grid;
-      state.target = cfg.target;
-      state.eaten = 0;
+      state.cols = GRID;
+      state.rows = GRID;
 
       // Raupe mittig, Laenge 3, schaut nach rechts
       const cy = Math.floor(state.rows / 2);
@@ -364,23 +316,6 @@
 
       grid.setSize(state.cols, state.rows);
       placeFood();
-      buildDots();
-    }
-
-    function buildDots() {
-      const wrap = document.getElementById('hud-dots');
-      wrap.innerHTML = '';
-      for (let i = 0; i < state.target; i++) {
-        const d = document.createElement('span');
-        d.className = 'dot';
-        wrap.appendChild(d);
-      }
-    }
-    function updateDots() {
-      const dots = document.querySelectorAll('#hud-dots .dot');
-      for (let i = 0; i < dots.length; i++) {
-        dots[i].classList.toggle('full', i < state.eaten);
-      }
     }
 
     function onSnake(x, y) {
@@ -427,16 +362,15 @@
       state.snake.unshift({ x: nx, y: ny });
 
       if (state.food && nx === state.food.x && ny === state.food.y) {
-        state.eaten++;
-        updateDots();
+        // gewachsen: Schwanz NICHT entfernen
         Kinderspiele.Audio.correct();
-        if (state.eaten >= state.target) {
-          // Runde geschafft -- waechst noch um dieses Stueck, dann Ende
+        placeFood();
+        if (!state.food) {
+          // kein freies Feld mehr -> der ganze Garten ist voll: ruhiges Ende
           draw();
           endGame();
           return;
         }
-        placeFood();   // gewachsen: Schwanz NICHT entfernen
       } else {
         state.snake.pop();  // normal vorruecken
       }
@@ -543,14 +477,13 @@
     // --- Spiel-Steuerung ---
     function startGame() {
       showScreen('screen-game');
-      document.getElementById('hud-stage').textContent = STAGES[state.stage].label;
 
       // Brett-Setup erst wenn der Screen sichtbar ist (Canvas hat dann Maße)
       if (!grid) {
         grid = Kinderspiele.Grid.create({
           canvas: document.getElementById('board'),
-          cols: STAGES[state.stage].grid,
-          rows: STAGES[state.stage].grid,
+          cols: GRID,
+          rows: GRID,
           gap: 2
         });
       }
@@ -579,9 +512,9 @@
       loop.stop();
       input.disable();
       const msgs = [
-        'Sie ist schön lang geworden. Magst du nochmal?',
-        'So eine satte Raupe! Noch eine Runde?',
-        'Alle Früchte gefunden. Schön gemacht!'
+        'Die Raupe hat den ganzen Garten gefüllt! Magst du nochmal?',
+        'So eine lange, satte Raupe! Noch einmal?',
+        'Der ganze Garten ist voll. Schön gemacht!'
       ];
       document.getElementById('end-message').textContent =
         msgs[Math.floor(Math.random() * msgs.length)];
@@ -598,7 +531,6 @@
     // --- Buttons ---
     document.getElementById('hud-close').addEventListener('click', goStart);
     document.getElementById('btn-replay').addEventListener('click', startGame);
-    document.getElementById('btn-restage').addEventListener('click', goStart);
 
     // --- Resize ---
     window.addEventListener('resize', function () {

@@ -1,4 +1,4 @@
-const CACHE = 'raupe-fuettern-v2';
+const CACHE = 'raupe-fuettern-v3';
 const ASSETS = [
   './',
   './index.html',
