@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Formen einpassen</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#7e57c2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Formen einpassen">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root {
+      --color-primary: #7e57c2;
+      --color-light:   #cbbbe6;
+      --color-dark:    #51387e;
+      --color-bg:      #efeaf7;
+      --radius-card:   28px;
+      --radius-btn:    16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Verdana', 'Tahoma', sans-serif;
+      background: var(--color-bg);
+      color: #2a2a2a;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .screen.hidden { display: none; }
+
+    /* ---------- Start-Screen ---------- */
+    #screen-start {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center;
+      align-items: center;
+      padding-top: 20px;
+      overflow-y: auto;
+    }
+    #screen-start .card {
+      background: white;
+      border-radius: var(--radius-card);
+      padding: 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+    #screen-start h1 { color: var(--color-primary); font-size: 2.1rem; margin-bottom: 6px; }
+    #screen-start .sub { color: var(--color-dark); margin-bottom: 22px; font-size: 1rem; line-height: 1.4; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--color-primary); text-decoration: none;
+      font-size: 0.95rem; font-weight: bold; margin-bottom: 14px;
+      padding: 8px 14px; border-radius: 12px; background: var(--color-light);
+      transition: background 0.15s;
+    }
+    .back-link:hover, .back-link:focus { background: var(--color-bg); }
+
+    .group { margin-bottom: 22px; }
+    .group h2 { color: var(--color-primary); font-size: 1.05rem; margin-bottom: 10px; font-weight: bold; }
+    .stage-list { display: flex; flex-direction: column; gap: 10px; }
+    .choice {
+      background: var(--color-bg); border: 3px solid transparent;
+      border-radius: var(--radius-btn); padding: 14px 16px;
+      font-family: inherit; font-size: 1rem; color: var(--color-dark);
+      cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.1s;
+    }
+    .choice:hover, .choice:focus { border-color: var(--color-primary); }
+    .choice.selected { border-color: var(--color-primary); background: var(--color-light); }
+    .choice:active { transform: scale(0.98); }
+
+    .btn-primary {
+      width: 100%; padding: 16px; background: var(--color-primary);
+      color: white; border: none; border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1.1rem; font-weight: bold;
+      cursor: pointer; margin-top: 8px; transition: transform 0.1s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ---------- Game-Screen ---------- */
+    #screen-game { background: var(--color-bg); padding-top: max(12px, env(safe-area-inset-top)); }
+
+    .hud {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: 10px; padding: 4px 4px 10px;
+    }
+    .hud .stage { color: var(--color-dark); font-size: 0.9rem; font-weight: bold; justify-self: start; }
+    .hud-dots {
+      display: flex; gap: 5px; align-items: center; justify-content: center;
+      flex-wrap: wrap; max-width: 220px;
+      background: white; padding: 8px 14px; border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .hud-dots .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: var(--color-light);
+      box-shadow: inset 0 0 0 2px var(--color-primary);
+    }
+    .hud-dots .dot.full { background: var(--color-primary); box-shadow: none; }
+    .hud .hud-btn {
+      width: 44px; height: 44px; border: none; background: white;
+      border-radius: 50%; font-size: 1.4rem; font-weight: bold;
+      color: var(--color-primary); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.10); justify-self: end;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .play-area {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 14px;
+      min-height: 0;
+    }
+    .board-wrap {
+      position: relative;
+      aspect-ratio: 8 / 12;
+      width: min(88vw, 49vh);
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(81, 56, 126, 0.18);
+      overflow: hidden;
+    }
+    #board { width: 100%; height: 100%; display: block; }
+
+    /* Sanfte Einladung, wenn das Brett voll ist (kein Verlieren) */
+    .toast {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: rgba(255,255,255,0.95); color: var(--color-dark);
+      font-weight: bold; font-size: 1.05rem; text-align: center;
+      padding: 16px 22px; border-radius: 18px; max-width: 80%;
+      box-shadow: 0 8px 24px rgba(81, 56, 126, 0.25);
+      opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ---------- D-Pad ---------- */
+    .ks-dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 60px);
+      grid-template-rows: repeat(3, 60px);
+      gap: 8px;
+      flex: none;
+    }
+    .ks-dpad-btn {
+      border: none; background: white; color: var(--color-primary);
+      border-radius: 16px; font-size: 1.4rem; cursor: pointer;
+      box-shadow: 0 3px 8px rgba(81, 56, 126, 0.18);
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.08s, background 0.12s;
+    }
+    .ks-dpad-btn:active { transform: scale(0.92); background: var(--color-light); }
+    .ks-dpad-up    { grid-column: 2; grid-row: 1; }
+    .ks-dpad-left  { grid-column: 1; grid-row: 2; }
+    .ks-dpad-right { grid-column: 3; grid-row: 2; }
+    .ks-dpad-down  { grid-column: 2; grid-row: 3; }
+
+    /* ---------- End-Screen ---------- */
+    #screen-end {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center; align-items: center;
+    }
+    #screen-end .card {
+      background: white; border-radius: var(--radius-card);
+      padding: 32px 28px; max-width: 480px; width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18); text-align: center;
+    }
+    #screen-end .big { font-size: 3rem; margin-bottom: 8px; }
+    #screen-end h2 { color: var(--color-primary); font-size: 1.7rem; margin-bottom: 10px; }
+    #screen-end p { color: var(--color-dark); margin-bottom: 22px; line-height: 1.4; }
+    #screen-end .actions { display: flex; flex-direction: column; gap: 10px; }
+    #screen-end .btn-secondary {
+      padding: 14px; background: white; color: var(--color-primary);
+      border: 2px solid var(--color-primary); border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1rem; font-weight: bold;
+      cursor: pointer; text-decoration: none; display: block;
+    }
+
+    @keyframes correct-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fade-in 0.25s ease; }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--color-primary); outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Querformat: D-Pad neben das Brett */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .play-area { flex-direction: row; gap: 24px; }
+      .board-wrap { width: auto; height: min(88vh, 60vw); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====================== START-SCREEN ====================== -->
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Formen einpassen</h1>
+      <p class="sub">Schiebe und drehe die Formen, bis eine Reihe ganz voll ist — dann löst sie sich ruhig auf.</p>
+
+      <div class="group">
+        <h2>Wie viele Reihen möchtest du auflösen?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Anzahl Reihen">
+          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Ein paar — 2 Reihen</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mehr — 4 Reihen</button>
+          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Viele — 6 Reihen</button>
+        </div>
+      </div>
+
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <!-- ====================== GAME-SCREEN ====================== -->
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="stage" id="hud-stage">Ein paar</span>
+      <div class="hud-dots" id="hud-dots" aria-label="aufgelöste Reihen"></div>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+
+    <div class="play-area">
+      <div class="board-wrap" id="board-wrap">
+        <canvas id="board"></canvas>
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+      <div id="dpad"></div>
+    </div>
+  </div>
+
+  <!-- ====================== END-SCREEN ====================== -->
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">🧩</div>
+      <h2 id="end-title">Schön gebaut!</h2>
+      <p id="end-message">Alle Reihen aufgelöst. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <button class="btn-secondary" id="btn-restage">Andere Menge</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== LIBS ====================== -->
+  <script src="../_lib/audio.js"></script>
+  <script src="../_lib/input.js"></script>
+  <script src="../_lib/grid.js"></script>
+
+  <!-- ====================== SPIEL-LOGIK ======================
+       Formen einpassen (Tetris, druckfrei): Der Stein faellt NIE von selbst,
+       nur auf Kind-Aktion (runter-Taste). Volle Reihe loest sich ruhig auf,
+       ohne Aufploppen. Volles Brett = warme Einladung neu zu bauen, kein
+       Verlieren. Keine Zahlenwertung, kein Timer, kein Beschleunigen. -->
+  <script>
+    'use strict';
+
+    const GAME_ID = 'formen-einpassen';
+    const PREFS_KEY = GAME_ID + '-prefs';
+
+    const COLS = 8;
+    const ROWS = 12;
+
+    const STAGES = {
+      klein:  { label: 'Ein paar', target: 2 },
+      mittel: { label: 'Mehr',     target: 4 },
+      gross:  { label: 'Viele',    target: 6 }
+    };
+
+    // Tetromino-Formen als Zell-Offsets um einen Drehpunkt (0,0).
+    // Drehung im Uhrzeigersinn: (x,y) -> (-y,x). O ist symmetrisch.
+    const PIECES = [
+      { color: '#f4c20d', cells: [[0,0],[1,0],[0,1],[1,1]] },          // O
+      { color: '#4fc3f7', cells: [[-1,0],[0,0],[1,0],[2,0]] },         // I
+      { color: '#ba68c8', cells: [[-1,0],[0,0],[1,0],[0,1]] },         // T
+      { color: '#ff8a65', cells: [[-1,0],[0,0],[1,0],[1,1]] },         // L
+      { color: '#7986cb', cells: [[-1,0],[0,0],[1,0],[-1,1]] },        // J
+      { color: '#81c784', cells: [[0,0],[1,0],[-1,1],[0,1]] },         // S
+      { color: '#e57373', cells: [[-1,0],[0,0],[0,1],[1,1]] }          // Z
+    ];
+
+    const FIELD_BG   = '#f3eefa';
+    const FIELD_LINE = '#e3d8f2';
+
+    const state = {
+      stage: 'klein',
+      target: 2,
+      cleared: 0,
+      board: [],        // ROWS x COLS, null oder Farbe
+      piece: null,      // { cells:[[x,y]], color, x, y }
+      running: false
+    };
+
+    let grid = null;
+    let input = null;
+    let toastTimer = 0;
+
+    // --- LocalStorage ---
+    function loadPrefs() {
+      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
+      catch (e) { return {}; }
+    }
+    function savePrefs(p) {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+    }
+
+    // --- Screen-Wechsel ---
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(function (s) { s.classList.add('hidden'); });
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('fade-in');
+      setTimeout(function () { el.classList.remove('fade-in'); }, 300);
+    }
+
+    // --- Start-Screen ---
+    function initStartScreen() {
+      const prefs = loadPrefs();
+      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
+
+      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
+        const on = btn.dataset.stage === state.stage;
+        btn.classList.toggle('selected', on);
+        btn.setAttribute('aria-checked', String(on));
+        btn.addEventListener('click', function () {
+          state.stage = btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
+            const sel = b === btn;
+            b.classList.toggle('selected', sel);
+            b.setAttribute('aria-checked', String(sel));
+          });
+          savePrefs({ stage: state.stage });
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+
+    // --- Fortschritts-Dots ---
+    function buildDots() {
+      const wrap = document.getElementById('hud-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < state.target; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot';
+        wrap.appendChild(d);
+      }
+    }
+    function updateDots() {
+      const dots = document.querySelectorAll('#hud-dots .dot');
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle('full', i < state.cleared);
+      }
+    }
+
+    // --- Brett-Setup ---
+    function emptyBoard() {
+      const b = [];
+      for (let y = 0; y < ROWS; y++) {
+        const row = [];
+        for (let x = 0; x < COLS; x++) row.push(null);
+        b.push(row);
+      }
+      return b;
+    }
+
+    function setupRound() {
+      state.target = STAGES[state.stage].target;
+      state.cleared = 0;
+      state.board = emptyBoard();
+      buildDots();
+      updateDots();
+      spawnPiece();
+    }
+
+    // --- Stein erzeugen ---
+    function randomPiece() {
+      const proto = PIECES[Math.floor(Math.random() * PIECES.length)];
+      return {
+        color: proto.color,
+        cells: proto.cells.map(function (c) { return [c[0], c[1]]; }),
+        x: Math.floor(COLS / 2),
+        y: 1
+      };
+    }
+
+    function spawnPiece() {
+      let p = randomPiece();
+      if (!fits(p, p.x, p.y, p.cells)) {
+        // Brett zu voll: keine Strafe -- sanft abräumen und weiterbauen.
+        inviteRebuild();
+        state.board = emptyBoard();
+        p = randomPiece();
+      }
+      state.piece = p;
+      draw();
+    }
+
+    // --- Kollision ---
+    function fits(piece, nx, ny, cells) {
+      for (let i = 0; i < cells.length; i++) {
+        const x = nx + cells[i][0];
+        const y = ny + cells[i][1];
+        if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+        if (state.board[y][x]) return false;
+      }
+      return true;
+    }
+
+    // --- Steuerung ---
+    function onDir(dir) {
+      if (!state.running || !state.piece) return;
+      const p = state.piece;
+      if (dir === 'left'  && fits(p, p.x - 1, p.y, p.cells)) { p.x--; draw(); }
+      else if (dir === 'right' && fits(p, p.x + 1, p.y, p.cells)) { p.x++; draw(); }
+      else if (dir === 'up') { rotate(); }
+      else if (dir === 'down') { moveDown(); }
+    }
+
+    function rotate() {
+      const p = state.piece;
+      const rotated = p.cells.map(function (c) { return [-c[1], c[0]]; });
+      if (fits(p, p.x, p.y, rotated)) {
+        p.cells = rotated;
+        Kinderspiele.Audio.tap();
+        draw();
+      }
+    }
+
+    function moveDown() {
+      const p = state.piece;
+      if (fits(p, p.x, p.y + 1, p.cells)) {
+        p.y++;
+        draw();
+      } else {
+        lockPiece();
+      }
+    }
+
+    // --- Stein festsetzen + volle Reihen aufloesen ---
+    function lockPiece() {
+      const p = state.piece;
+      for (let i = 0; i < p.cells.length; i++) {
+        const x = p.x + p.cells[i][0];
+        const y = p.y + p.cells[i][1];
+        if (y >= 0 && y < ROWS && x >= 0 && x < COLS) state.board[y][x] = p.color;
+      }
+      const lines = clearFullRows();
+      if (lines > 0) {
+        state.cleared += lines;
+        updateDots();
+        Kinderspiele.Audio.correct();
+        if (state.cleared >= state.target) {
+          state.piece = null;
+          draw();
+          endGame();
+          return;
+        }
+      } else {
+        Kinderspiele.Audio.tap();
+      }
+      spawnPiece();
+    }
+
+    function clearFullRows() {
+      let lines = 0;
+      for (let y = ROWS - 1; y >= 0; y--) {
+        let full = true;
+        for (let x = 0; x < COLS; x++) {
+          if (!state.board[y][x]) { full = false; break; }
+        }
+        if (full) {
+          state.board.splice(y, 1);
+          const row = [];
+          for (let x = 0; x < COLS; x++) row.push(null);
+          state.board.unshift(row);
+          lines++;
+          y++; // selbe Zeilennummer erneut pruefen (jetzt die nachgerueckte)
+        }
+      }
+      return lines;
+    }
+
+    function inviteRebuild() {
+      const t = document.getElementById('toast');
+      t.textContent = 'Voll! Wir bauen einfach neu. 🙂';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1600);
+    }
+
+    // --- Zeichnen ---
+    function draw() {
+      if (!grid) return;
+      grid.clear();
+      drawField();
+      // gesetzte Steine
+      for (let y = 0; y < ROWS; y++) {
+        for (let x = 0; x < COLS; x++) {
+          if (state.board[y][x]) grid.fillCell(x, y, state.board[y][x], 0.28);
+        }
+      }
+      // aktueller Stein
+      if (state.piece) {
+        const p = state.piece;
+        for (let i = 0; i < p.cells.length; i++) {
+          const x = p.x + p.cells[i][0];
+          const y = p.y + p.cells[i][1];
+          if (y >= 0 && y < ROWS && x >= 0 && x < COLS) grid.fillCell(x, y, p.color, 0.28);
+        }
+      }
+    }
+
+    function drawField() {
+      const ctx = grid.ctx;
+      ctx.fillStyle = FIELD_BG;
+      ctx.fillRect(grid.originX, grid.originY, grid.cell * COLS, grid.cell * ROWS);
+      ctx.strokeStyle = FIELD_LINE;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= COLS; x++) {
+        const px = grid.originX + x * grid.cell;
+        ctx.moveTo(px, grid.originY);
+        ctx.lineTo(px, grid.originY + ROWS * grid.cell);
+      }
+      for (let y = 0; y <= ROWS; y++) {
+        const py = grid.originY + y * grid.cell;
+        ctx.moveTo(grid.originX, py);
+        ctx.lineTo(grid.originX + COLS * grid.cell, py);
+      }
+      ctx.stroke();
+    }
+
+    // --- Spiel-Steuerung ---
+    function startGame() {
+      showScreen('screen-game');
+      document.getElementById('hud-stage').textContent = STAGES[state.stage].label;
+
+      if (!grid) {
+        grid = Kinderspiele.Grid.create({
+          canvas: document.getElementById('board'),
+          cols: COLS, rows: ROWS, gap: 2
+        });
+      }
+      if (!input) {
+        input = Kinderspiele.Input.create({
+          surface: document.getElementById('board-wrap'),
+          dpad: document.getElementById('dpad'),
+          onDir: onDir,
+          keyboard: true
+        });
+      }
+
+      grid.resize();   // Canvas messen, BEVOR setupRound() den ersten Stein zeichnet
+      setupRound();
+      draw();
+      input.enable();
+      state.running = true;
+    }
+
+    function endGame() {
+      state.running = false;
+      if (input) input.disable();
+      const msgs = [
+        'Alle Reihen aufgelöst. Magst du nochmal?',
+        'Schön eingepasst! Noch eine Runde?',
+        'Das hast du fein gebaut!'
+      ];
+      document.getElementById('end-message').textContent =
+        msgs[Math.floor(Math.random() * msgs.length)];
+      showScreen('screen-end');
+    }
+
+    function goStart() {
+      state.running = false;
+      if (input) input.disable();
+      showScreen('screen-start');
+    }
+
+    // --- Buttons ---
+    document.getElementById('hud-close').addEventListener('click', goStart);
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.getElementById('btn-restage').addEventListener('click', goStart);
+
+    // --- Resize ---
+    window.addEventListener('resize', function () {
+      if (grid && state.running) { grid.resize(); draw(); }
+    });
+
+    // --- Audio einmal beim ersten Tap warmlaufen lassen (iOS) ---
+    document.addEventListener('pointerdown', function () {
+      if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure();
+    }, { once: true });
+
+    // --- Init ---
+    initStartScreen();
+
+    // --- Service Worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

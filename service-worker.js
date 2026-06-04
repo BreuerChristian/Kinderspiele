@@ -1,14 +1,16 @@
-const CACHE = 'kinderspiele-landing-v1';
+const CACHE = 'kinderspiele-landing-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
   './icon-maskable.svg',
-  './_lib/audio.js',
-  './_lib/loop.js',
-  './_lib/input.js',
-  './_lib/grid.js'
+  // Vorschau-Icons der Spielkarten auf der Startseite. Diese Requests stellt
+  // die Startseite selbst (Wurzel-Scope), daher cacht und liefert sie der
+  // Sammlung-SW -- so sind die Kacheln auch offline sichtbar.
+  './raupe-fuettern/icon.svg',
+  './formen-einpassen/icon.svg',
+  './paerchen-finden/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -27,16 +29,14 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  // Nur direkte Sammlung-Dateien behandeln. Alles in Unterordnern (z.B.
-  // /Kinderspiele/raupe-fuettern/...) ueberlaesst der Sammlung-SW dem
-  // jeweiligen Spiel-SW mit engerem Scope. Ausnahme: _lib/ wird von der
-  // Sammlung gecacht, weil Spiel-SWs Pfade ausserhalb ihres Scopes nicht
-  // abfangen koennen.
+  // Nur Requests im Wurzel-Scope behandeln. Eine Spielseite (z.B.
+  // /Kinderspiele/raupe-fuettern/...) wird vom SPEZIFISCHSTEN Scope
+  // kontrolliert -- das ist der jeweilige Spiel-SW. Dessen Requests sieht
+  // dieser Handler gar nicht; hier landen nur Requests der Startseite selbst
+  // (Sammlung-Dateien + Vorschau-Icons der Kacheln).
   const url = new URL(event.request.url);
   const swScope = new URL(self.registration.scope);
   if (!url.pathname.startsWith(swScope.pathname)) return;
-  const rel = url.pathname.slice(swScope.pathname.length);
-  if (rel.includes('/') && !rel.startsWith('_lib/')) return;
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );

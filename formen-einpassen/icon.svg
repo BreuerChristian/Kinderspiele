@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#7e57c2"/>
+  <!-- T-Tetromino aus vier bunten Bloecken -->
+  <g>
+    <rect x="62"  y="150" width="120" height="120" rx="22" fill="#f4c20d"/>
+    <rect x="196" y="150" width="120" height="120" rx="22" fill="#4fc3f7"/>
+    <rect x="330" y="150" width="120" height="120" rx="22" fill="#ff8a65"/>
+    <rect x="196" y="284" width="120" height="120" rx="22" fill="#81c784"/>
+  </g>
+</svg>

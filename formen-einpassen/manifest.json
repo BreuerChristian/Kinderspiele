@@ -1,0 +1,26 @@
+{
+  "name": "Formen einpassen",
+  "short_name": "Formen",
+  "description": "Lege die Formen ineinander — volle Reihen lösen sich ruhig auf",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#efeaf7",
+  "theme_color": "#7e57c2",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
