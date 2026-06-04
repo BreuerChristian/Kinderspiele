@@ -82,7 +82,9 @@
     }
 
     function roundRect(px, py, w, h, r) {
-      r = Math.min(r, w / 2, h / 2);
+      // r nie negativ (z.B. wenn vor dem ersten resize() mit cell=0 gezeichnet
+      // wird -> inner < 0); arcTo wirft sonst einen IndexSizeError.
+      r = Math.max(0, Math.min(r, w / 2, h / 2));
       ctx.beginPath();
       ctx.moveTo(px + r, py);
       ctx.arcTo(px + w, py, px + w, py + h, r);

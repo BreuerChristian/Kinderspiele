@@ -416,7 +416,7 @@
       const nx = head.x + DX[state.dir];
       const ny = head.y + DY[state.dir];
 
-      // Wand: sanfter Stopp statt Game Over. Raupe wartet, bis neu gelenkt wird.
+      // Wand: sanfter Stopp, kein Verlieren. Raupe wartet, bis neu gelenkt wird.
       if (nx < 0 || ny < 0 || nx >= state.cols || ny >= state.rows) {
         Kinderspiele.Audio.tap();
         draw();

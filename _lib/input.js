@@ -37,19 +37,18 @@
     let startX = 0, startY = 0, tracking = false;
     let enabled = false;
 
-    // ---- Swipe ----
-    function onTouchStart(e) {
-      const t = e.touches ? e.touches[0] : e;
-      startX = t.clientX;
-      startY = t.clientY;
+    // ---- Swipe (Pointer-Events decken Touch + Maus + Stift in einem ab,
+    //      so feuert ein Wisch nie doppelt) ----
+    function onPointerDown(e) {
+      startX = e.clientX;
+      startY = e.clientY;
       tracking = true;
     }
-    function onTouchEnd(e) {
+    function onPointerUp(e) {
       if (!tracking) return;
       tracking = false;
-      const t = (e.changedTouches && e.changedTouches[0]) || e;
-      const dx = t.clientX - startX;
-      const dy = t.clientY - startY;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
       const absX = Math.abs(dx), absY = Math.abs(dy);
       if (absX < SWIPE_MIN && absY < SWIPE_MIN) return;   // zu kurz -> Tap, kein Wisch
       if (absX > absY) onDir(dx > 0 ? 'right' : 'left');
@@ -95,10 +94,8 @@
       if (enabled) return;
       enabled = true;
       if (surface) {
-        surface.addEventListener('touchstart', onTouchStart, { passive: true });
-        surface.addEventListener('touchend', onTouchEnd, { passive: true });
-        surface.addEventListener('pointerdown', onTouchStart);
-        surface.addEventListener('pointerup', onTouchEnd);
+        surface.addEventListener('pointerdown', onPointerDown, { passive: true });
+        surface.addEventListener('pointerup', onPointerUp, { passive: true });
       }
       if (useKeyboard) global.addEventListener('keydown', onKey);
     }
@@ -107,10 +104,8 @@
       if (!enabled) return;
       enabled = false;
       if (surface) {
-        surface.removeEventListener('touchstart', onTouchStart);
-        surface.removeEventListener('touchend', onTouchEnd);
-        surface.removeEventListener('pointerdown', onTouchStart);
-        surface.removeEventListener('pointerup', onTouchEnd);
+        surface.removeEventListener('pointerdown', onPointerDown);
+        surface.removeEventListener('pointerup', onPointerUp);
       }
       if (useKeyboard) global.removeEventListener('keydown', onKey);
     }

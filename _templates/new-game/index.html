@@ -18,8 +18,6 @@
       --color-light:   {{COLOR_LIGHT}};
       --color-dark:    {{COLOR_DARK}};
       --color-bg:      {{COLOR_BG}};
-      --color-success: #2e7d32;
-      --color-error:   #c62828;
       --radius-card:   28px;
       --radius-btn:    16px;
     }
@@ -75,6 +73,7 @@
       color: var(--color-dark);
       margin-bottom: 22px;
       font-size: 1rem;
+      line-height: 1.4;
     }
     .back-link {
       display: inline-flex;
@@ -92,13 +91,12 @@
     }
     .back-link:hover, .back-link:focus { background: var(--color-bg); }
 
-    .group { margin-bottom: 22px; text-align: left; }
+    .group { margin-bottom: 22px; }
     .group h2 {
       color: var(--color-primary);
       font-size: 1.05rem;
       margin-bottom: 10px;
       font-weight: bold;
-      text-align: center;
     }
     .stage-list {
       display: flex;
@@ -117,13 +115,8 @@
       text-align: left;
       transition: border-color 0.15s, transform 0.1s;
     }
-    .choice:hover, .choice:focus {
-      border-color: var(--color-primary);
-    }
-    .choice.selected {
-      border-color: var(--color-primary);
-      background: var(--color-light);
-    }
+    .choice:hover, .choice:focus { border-color: var(--color-primary); }
+    .choice.selected { border-color: var(--color-primary); background: var(--color-light); }
     .choice:active { transform: scale(0.98); }
 
     .btn-primary {
@@ -141,7 +134,6 @@
       transition: transform 0.1s;
     }
     .btn-primary:active { transform: scale(0.98); }
-    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     /* ---------- Game-Screen ---------- */
     #screen-game {
@@ -149,7 +141,8 @@
       padding-top: max(14px, env(safe-area-inset-top));
     }
 
-    /* HUD: links Stufe | Mitte Fortschritt | rechts Schliessen */
+    /* HUD: links Stufe | Mitte Fortschritt-Dots | rechts Schliessen.
+       Fortschritt zeigt sich als fuellende Punkte, NICHT als Zahl/Score. */
     .hud {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
@@ -163,15 +156,18 @@
       font-weight: bold;
       justify-self: start;
     }
-    .hud .progress {
-      color: var(--color-primary);
-      font-size: 1rem;
-      font-weight: bold;
-      padding: 6px 14px;
-      background: white;
-      border-radius: 999px;
+    .hud-dots {
+      display: flex; gap: 5px; align-items: center; justify-content: center;
+      flex-wrap: wrap; max-width: 240px;
+      background: white; padding: 8px 14px; border-radius: 999px;
       box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     }
+    .hud-dots .dot {
+      width: 13px; height: 13px; border-radius: 50%;
+      background: var(--color-light);
+      box-shadow: inset 0 0 0 2px var(--color-primary);
+    }
+    .hud-dots .dot.full { background: var(--color-primary); box-shadow: none; }
     .hud .hud-btn {
       width: 44px;
       height: 44px;
@@ -192,34 +188,35 @@
     .play-area {
       flex: 1;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 24px;
+      min-height: 0;
     }
-    .question {
-      font-size: 1.4rem;
-      color: var(--color-dark);
-      text-align: center;
-    }
-    .answers {
+    .items {
       display: flex;
-      gap: 16px;
       flex-wrap: wrap;
+      gap: 18px;
       justify-content: center;
+      align-items: center;
+      max-width: 520px;
     }
-    .answer {
-      width: 100px;
-      height: 100px;
-      border-radius: 22px;
+    .item {
+      width: 84px;
+      height: 84px;
       border: none;
+      background: white;
+      border-radius: 24px;
+      font-size: 2.6rem;
+      line-height: 1;
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.15);
-      transition: transform 0.1s;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s;
     }
-    .answer:active { transform: scale(0.96); }
-    .answer.correct { animation: correct-pulse 0.5s ease; }
-    .answer.wrong   { animation: wrong-wiggle 0.45s ease; }
+    .item:active { transform: scale(0.92); }
+    .item.collected { animation: collect 0.35s ease forwards; }
 
     /* ---------- End-Screen ---------- */
     #screen-end {
@@ -236,6 +233,7 @@
       box-shadow: 0 18px 50px rgba(0,0,0,0.18);
       text-align: center;
     }
+    #screen-end .big { font-size: 3rem; margin-bottom: 8px; }
     #screen-end h2 {
       color: var(--color-primary);
       font-size: 1.8rem;
@@ -244,6 +242,7 @@
     #screen-end p {
       color: var(--color-dark);
       margin-bottom: 22px;
+      line-height: 1.4;
     }
     #screen-end .actions {
       display: flex;
@@ -264,17 +263,13 @@
       display: block;
     }
 
-    /* ---------- Standard-Animationen ---------- */
+    /* ---------- Standard-Animationen (ruhig, keine Strafe) ---------- */
     @keyframes correct-pulse {
       0%, 100% { transform: scale(1); }
       50%      { transform: scale(1.12); }
     }
-    @keyframes wrong-wiggle {
-      0%, 100% { transform: translateX(0); }
-      20%      { transform: translateX(-6px); }
-      40%      { transform: translateX(6px); }
-      60%      { transform: translateX(-4px); }
-      80%      { transform: translateX(4px); }
+    @keyframes collect {
+      to { transform: scale(0.2) translateY(-30px); opacity: 0; }
     }
     @keyframes fade-in {
       from { opacity: 0; }
@@ -298,7 +293,7 @@
 
     @media (max-width: 380px) {
       #screen-start h1 { font-size: 1.8rem; }
-      .answer { width: 80px; height: 80px; }
+      .item { width: 70px; height: 70px; font-size: 2.2rem; }
     }
   </style>
 </head>
@@ -312,11 +307,11 @@
       <p class="sub">{{GAME_DESCRIPTION}}</p>
 
       <div class="group">
-        <h2>Stufe waehlen</h2>
-        <div class="stage-list" role="radiogroup" aria-label="Schwierigkeitsstufe">
-          <button class="choice selected" data-stage="leicht" role="radio" aria-checked="true">Leicht — 3 Auswahlen</button>
-          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mittel — 4 Auswahlen</button>
-          <button class="choice"          data-stage="schwer" role="radio" aria-checked="false">Schwer — 5 Auswahlen</button>
+        <h2>Wie viele möchtest du sammeln?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Menge">
+          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Ein paar — 4 Stück</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mehr — 6 Stück</button>
+          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Viele — 8 Stück</button>
         </div>
       </div>
 
@@ -327,60 +322,62 @@
   <!-- ====================== GAME-SCREEN ====================== -->
   <div id="screen-game" class="screen hidden">
     <div class="hud">
-      <span class="stage" id="hud-stage">Leicht</span>
-      <span class="progress" id="hud-progress">Aufgabe 1/5</span>
+      <span class="stage" id="hud-stage">Ein paar</span>
+      <div class="hud-dots" id="hud-dots" aria-label="gesammelte Stücke"></div>
       <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurueck zum Start">×</button>
     </div>
 
     <div class="play-area">
-      <div class="question" id="question">Tippe auf <strong id="target-color">rot</strong></div>
-      <div class="answers" id="answers"></div>
+      <div class="items" id="items"></div>
     </div>
   </div>
 
   <!-- ====================== END-SCREEN ====================== -->
   <div id="screen-end" class="screen hidden">
     <div class="card">
-      <h2 id="end-title">Schoene Runde!</h2>
-      <p id="end-message">Du hast alle Aufgaben gemacht.</p>
+      <div class="big" aria-hidden="true">🌼</div>
+      <h2 id="end-title">Schön gesammelt!</h2>
+      <p id="end-message">Du hast alles gefunden. Magst du nochmal?</p>
       <div class="actions">
         <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
-        <button class="btn-secondary" id="btn-restage">Andere Stufe</button>
+        <button class="btn-secondary" id="btn-restage">Andere Menge</button>
         <a class="btn-secondary" href="../">Zur Uebersicht</a>
       </div>
     </div>
   </div>
 
-  <!-- ====================== AUDIO-LIB ====================== -->
+  <!-- ====================== LIBS ======================
+       audio.js reicht fuer dieses Demo. Fuer Gitter-/Bewegungs-Spiele
+       zusaetzlich ../_lib/loop.js, ../_lib/input.js, ../_lib/grid.js
+       einbinden (sie sind im Service Worker bereits vorgecacht). -->
   <script src="../_lib/audio.js"></script>
 
-  <!-- ====================== SPIEL-LOGIK ====================== -->
+  <!-- ====================== SPIEL-LOGIK ======================
+       DRUCKFREIES DEMO: "Sammeln". Es gibt KEIN richtig/falsch, keinen Score,
+       keinen Timer und kein Game Over -- jeder Tap sammelt ein Stueck, die
+       Fortschritts-Dots fuellen sich, fertig ist man wenn alle voll sind.
+       Diese Logik ersetzt du beim Bauen deines echten Klassikers (siehe die
+       Anti-Patterns in CLAUDE.md, bevor du loslegst). -->
   <script>
     'use strict';
 
     const GAME_ID = '{{GAME_ID}}';
     const PREFS_KEY = GAME_ID + '-prefs';
 
-    // --- Demo-Logik: Farb-Tippspiel ---
-    // Diese Logik ersetzt du beim Bauen deines echten Spiels.
-    const COLORS = [
-      { name: 'rot',    hex: '#e53935' },
-      { name: 'gelb',   hex: '#fdd835' },
-      { name: 'blau',   hex: '#1e88e5' },
-      { name: 'gruen',  hex: '#43a047' },
-      { name: 'lila',   hex: '#8e24aa' }
-    ];
-    const STAGE_CONFIG = {
-      leicht: { label: 'Leicht', count: 3, runde: 5 },
-      mittel: { label: 'Mittel', count: 4, runde: 5 },
-      schwer: { label: 'Schwer', count: 5, runde: 5 }
+    // Platzhalter-Sammelobjekte. Ersetze sie durch deine Spielobjekte oder
+    // Icons aus ../_lib/icons/.
+    const ITEMS = ['🍃', '🌸', '🍂', '🌷', '⭐', '🐞', '🍄', '🌻'];
+
+    const STAGES = {
+      klein:  { label: 'Ein paar', target: 4 },
+      mittel: { label: 'Mehr',     target: 6 },
+      gross:  { label: 'Viele',    target: 8 }
     };
 
     const state = {
-      stage: 'leicht',
-      taskIdx: 0,
-      target: null,
-      locked: false
+      stage: 'klein',
+      target: 4,
+      collected: 0
     };
 
     // --- LocalStorage ---
@@ -407,16 +404,18 @@
     // --- Start-Screen ---
     function initStartScreen() {
       const prefs = loadPrefs();
-      if (prefs.stage && STAGE_CONFIG[prefs.stage]) state.stage = prefs.stage;
+      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
 
       document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
-        btn.classList.toggle('selected', btn.dataset.stage === state.stage);
-        btn.setAttribute('aria-checked', String(btn.dataset.stage === state.stage));
+        const on = btn.dataset.stage === state.stage;
+        btn.classList.toggle('selected', on);
+        btn.setAttribute('aria-checked', String(on));
         btn.addEventListener('click', function () {
           state.stage = btn.dataset.stage;
           document.querySelectorAll('#screen-start .choice').forEach(function (b) {
-            b.classList.toggle('selected', b === btn);
-            b.setAttribute('aria-checked', String(b === btn));
+            const sel = b === btn;
+            b.classList.toggle('selected', sel);
+            b.setAttribute('aria-checked', String(sel));
           });
           savePrefs({ stage: state.stage });
         });
@@ -425,65 +424,79 @@
       document.getElementById('btn-start').addEventListener('click', startGame);
     }
 
+    // --- Fortschritts-Dots ---
+    function buildDots() {
+      const wrap = document.getElementById('hud-dots');
+      wrap.innerHTML = '';
+      for (let i = 0; i < state.target; i++) {
+        const d = document.createElement('span');
+        d.className = 'dot';
+        wrap.appendChild(d);
+      }
+    }
+    function updateDots() {
+      const dots = document.querySelectorAll('#hud-dots .dot');
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].classList.toggle('full', i < state.collected);
+      }
+    }
+
     // --- Game-Screen ---
     function startGame() {
-      state.taskIdx = 0;
+      const cfg = STAGES[state.stage];
+      state.target = cfg.target;
+      state.collected = 0;
+
       showScreen('screen-game');
-      document.getElementById('hud-stage').textContent = STAGE_CONFIG[state.stage].label;
-      nextTask();
+      document.getElementById('hud-stage').textContent = cfg.label;
+      buildDots();
+      renderItems();
     }
 
-    function nextTask() {
-      const cfg = STAGE_CONFIG[state.stage];
-      if (state.taskIdx >= cfg.runde) {
-        endGame();
-        return;
-      }
-      state.taskIdx++;
-      state.locked = false;
-
-      document.getElementById('hud-progress').textContent =
-        'Aufgabe ' + state.taskIdx + '/' + cfg.runde;
-
-      const pool = COLORS.slice().sort(function () { return Math.random() - 0.5; }).slice(0, cfg.count);
-      state.target = pool[Math.floor(Math.random() * pool.length)];
-      document.getElementById('target-color').textContent = state.target.name;
-
-      const answersEl = document.getElementById('answers');
-      answersEl.innerHTML = '';
-      pool.forEach(function (color) {
+    function renderItems() {
+      const wrap = document.getElementById('items');
+      wrap.innerHTML = '';
+      for (let i = 0; i < state.target; i++) {
+        const glyph = ITEMS[i % ITEMS.length];
         const btn = document.createElement('button');
-        btn.className = 'answer';
-        btn.style.background = color.hex;
-        btn.setAttribute('aria-label', color.name);
-        btn.addEventListener('click', function () { onAnswer(btn, color); });
-        answersEl.appendChild(btn);
-      });
-    }
-
-    function onAnswer(btn, color) {
-      if (state.locked) return;
-      if (color.name === state.target.name) {
-        state.locked = true;
-        btn.classList.add('correct');
-        Kinderspiele.Audio.correct();
-        setTimeout(nextTask, 700);
-      } else {
-        btn.classList.add('wrong');
-        Kinderspiele.Audio.wrong();
-        setTimeout(function () { btn.classList.remove('wrong'); }, 500);
+        btn.className = 'item';
+        btn.textContent = glyph;
+        btn.setAttribute('aria-label', 'sammeln');
+        btn.addEventListener('click', function () { collect(btn); });
+        wrap.appendChild(btn);
       }
     }
 
-    // --- End-Screen ---
-    function endGame() {
-      showScreen('screen-end');
-      document.getElementById('btn-replay').onclick = startGame;
-      document.getElementById('btn-restage').onclick = function () { showScreen('screen-start'); };
+    function collect(btn) {
+      if (btn.classList.contains('collected')) return;   // schon eingesammelt
+      btn.classList.add('collected');
+      btn.disabled = true;
+      state.collected++;
+      updateDots();
+      Kinderspiele.Audio.correct();
+      if (state.collected >= state.target) {
+        setTimeout(endGame, 450);
+      }
     }
 
-    // --- HUD ---
+    // --- End-Screen (warm, ohne Bewertung) ---
+    function endGame() {
+      const msgs = [
+        'Du hast alles gefunden. Magst du nochmal?',
+        'Schön gesammelt! Noch eine Runde?',
+        'Alles eingesammelt. Schön gemacht!'
+      ];
+      document.getElementById('end-message').textContent =
+        msgs[Math.floor(Math.random() * msgs.length)];
+      showScreen('screen-end');
+    }
+
+    // --- Buttons ---
     document.getElementById('hud-close').addEventListener('click', function () {
+      showScreen('screen-start');
+    });
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.getElementById('btn-restage').addEventListener('click', function () {
       showScreen('screen-start');
     });
 

@@ -118,11 +118,15 @@ Identisch zum Schwester-Projekt, damit Wiedererkennung entsteht:
    Safe-Zone, Hintergrund vollflächig ohne `rx`).
 4. Spiel-Inhalt-Icons aus `_lib/icons/` (erst Galerie ansehen).
 5. In Wurzel-`index.html` die Spielkarte ergänzen.
-6. Wurzel-`service-worker.js`: Cache-Version bumpen, neue `_lib/`-Pfade in
-   `ASSETS` ergänzen.
+6. **Spiel-`service-worker.js`:** alle genutzten `../_lib/`-Pfade stehen in
+   `ASSETS` (Template cacht bereits alle vier vor — der Spiel-SW kontrolliert
+   seine Seite und muss `_lib/` selbst cachen, sonst kein Offline). Wurzel-SW
+   nur, falls eine *Sammlung*-Datei dazukommt.
 7. Lokal testen: `python -m http.server 8000`.
-8. **Code-Review** (code-reviewer Agent) → Fixes → ggf. re-review.
-9. Commit + push.
+8. **Philosophie-Check:** `bash scripts/check-philosophy.sh` (kein Score /
+   Game Over / Strafe / Bewertungs-Sprache).
+9. **Code-Review** (code-reviewer Agent) → Fixes → ggf. re-review.
+10. Commit + push.
 
 **Bei jeder Code-Änderung am Spiel:** SW-Cache-Version bumpen (v1 → v2 → …).
 
@@ -135,9 +139,16 @@ Identisch zum Schwester-Projekt, damit Wiedererkennung entsteht:
 - **Tap-/Wisch-Race** — vor State-Mutation ein Lock-Flag prüfen UND setzen.
 - **Canvas unscharf** — `grid.js` skaliert per `devicePixelRatio`; bei
   Größenänderung `grid.resize()` aufrufen (window 'resize' + Start).
-- **Sammlung-vs-Spiel-SW-Scope** — Sammlung-SW delegiert Unterordner-Pfade an
-  Spiel-SWs; im fetch-Handler `if (rel.includes('/') && !rel.startsWith('_lib/')) return;`.
-- **Belohnungs-Sprache** — End-Screen warm, ohne Wettbewerb.
+- **Spiel-SW muss `_lib/` selbst cachen** — eine Spielseite wird vom
+  *spezifischsten* Scope kontrolliert, also vom Spiel-SW. Der fängt damit ALLE
+  Requests seiner Seite ab — auch `../_lib/…` außerhalb seines Scopes — und muss
+  sie deshalb selbst cachen (ein SW *darf* fremde Pfade cachen). Dass der
+  Sammlung-SW `_lib/` kennt, hilft den Spielseiten NICHT (er kontrolliert sie
+  nicht). Häufiger Offline-Bug: `_lib/` fehlt im Spiel-SW → Spiel lädt offline
+  nicht. Der Wurzel-SW behandelt daher nur direkte Sammlung-Dateien
+  (`if (rel.includes('/')) return;`).
+- **Belohnungs-Sprache** — End-Screen warm, ohne Wettbewerb. `scripts/check-philosophy.sh`
+  fängt verbotene Muster (Score / Game Over / Strafe / „falsch") heuristisch ab.
 
 ## Inspiration / Referenz
 

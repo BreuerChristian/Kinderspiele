@@ -1,21 +1,20 @@
 /*
- * Lernspiele Audio-Helper
+ * Kinderspiele Audio-Helper
  *
- * Geteilter Web-Audio-Layer fuer alle Lernspiele. Standardisiert das
- * Sound-Vokabular: correct/wrong/tap erzeugen ueberall den gleichen Klang,
+ * Geteilter Web-Audio-Layer fuer alle Kinderspiele. Standardisiert das
+ * Sound-Vokabular: correct/tap erzeugen ueberall den gleichen Klang,
  * sodass Kinder die Rueckmeldung wiedererkennen.
  *
  * Verwendung:
  *   <script src="../_lib/audio.js"></script>
  *   <script>
  *     // Beim ersten User-Tap einmal anstossen (iOS-Anforderung):
- *     document.addEventListener('pointerdown', Lernspiele.Audio.ensure, { once: true });
+ *     document.addEventListener('pointerdown', Kinderspiele.Audio.ensure, { once: true });
  *
- *     Lernspiele.Audio.correct();   // richtige Antwort
- *     Lernspiele.Audio.wrong();     // falsche Antwort
- *     Lernspiele.Audio.tap();       // generischer Tap-Feedback-Ton
- *     Lernspiele.Audio.tone(660, 0.12);  // freier Ton fuer Spielmechanik
- *     Lernspiele.Audio.sequence([
+ *     Kinderspiele.Audio.correct();   // freundliche Bestaetigung (z.B. gesammelt)
+ *     Kinderspiele.Audio.tap();       // generischer Tap-Feedback-Ton
+ *     Kinderspiele.Audio.tone(660, 0.12);  // freier Ton fuer Spielmechanik
+ *     Kinderspiele.Audio.sequence([
  *       { freq: 440, dur: 0.10 },
  *       { freq: 660, dur: 0.14, delay: 0.10 },
  *       { freq: 880, dur: 0.20, delay: 0.10 }
@@ -24,8 +23,14 @@
  *
  * Sound-Vokabular (verbindlich):
  *   correct  : 660 -> 880 Hz aufsteigend, 2 Toene, sine, vol 0.07
- *   wrong    : 220 -> 180 Hz absteigend, 2 Toene, triangle, vol 0.05
  *   tap      : 440 Hz, 60 ms, sine, vol 0.04
+ *   wrong    : 220 -> 180 Hz absteigend, 2 Toene, triangle, vol 0.05
+ *
+ * WICHTIG fuer dieses Repo (ruhige Klassiker ohne Druck):
+ *   wrong() existiert nur aus Kompatibilitaet mit dem Schwester-Projekt und
+ *   ist hier ein ANTI-PATTERN. In Kinderspielen gibt es kein "falsch" und
+ *   keine Strafe -- wrong() also NICHT verwenden. Kollision/Wand/Daneben sind
+ *   ruhige tap()-Rueckmeldungen, kein Fehler-Ton.
  *
  * Eigene Toene fuer Spielmechanik (zaehlen, stapeln, fliegen) sind erlaubt
  * und sollten ueber tone() / sequence() laufen.
