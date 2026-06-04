@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>Licht anmachen</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#e6a817">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Licht anmachen">
+  <meta name="mobile-web-app-capable" content="yes">
+  <style>
+    :root {
+      --color-primary: #e6a817;
+      --color-light:   #f5dca2;
+      --color-dark:    #956d0e;
+      --color-bg:      #fcf4e3;
+      --radius-card:   28px;
+      --radius-btn:    16px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Verdana', 'Tahoma', sans-serif;
+      background: var(--color-bg);
+      color: #2a2a2a;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
+    .screen.hidden { display: none; }
+
+    /* ---------- Start-Screen ---------- */
+    #screen-start {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center;
+      align-items: center;
+      padding-top: 20px;
+      overflow-y: auto;
+    }
+    #screen-start .card {
+      background: white;
+      border-radius: var(--radius-card);
+      padding: 32px 28px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18);
+      text-align: center;
+    }
+    #screen-start h1 { color: var(--color-primary); font-size: 2.1rem; margin-bottom: 6px; }
+    #screen-start .sub { color: var(--color-dark); margin-bottom: 22px; font-size: 1rem; line-height: 1.4; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--color-primary); text-decoration: none;
+      font-size: 0.95rem; font-weight: bold; margin-bottom: 14px;
+      padding: 8px 14px; border-radius: 12px; background: var(--color-light);
+      transition: background 0.15s;
+    }
+    .back-link:hover, .back-link:focus { background: var(--color-bg); }
+
+    .group { margin-bottom: 22px; }
+    .group h2 { color: var(--color-primary); font-size: 1.05rem; margin-bottom: 10px; font-weight: bold; }
+    .stage-list { display: flex; flex-direction: column; gap: 10px; }
+    .choice {
+      background: var(--color-bg); border: 3px solid transparent;
+      border-radius: var(--radius-btn); padding: 14px 16px;
+      font-family: inherit; font-size: 1rem; color: var(--color-dark);
+      cursor: pointer; text-align: left; transition: border-color 0.15s, transform 0.1s;
+    }
+    .choice:hover, .choice:focus { border-color: var(--color-primary); }
+    .choice.selected { border-color: var(--color-primary); background: var(--color-light); }
+    .choice:active { transform: scale(0.98); }
+
+    .btn-primary {
+      width: 100%; padding: 16px; background: var(--color-primary);
+      color: white; border: none; border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1.1rem; font-weight: bold;
+      cursor: pointer; margin-top: 8px; transition: transform 0.1s;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+
+    /* ---------- Game-Screen ---------- */
+    #screen-game { background: var(--color-bg); padding-top: max(12px, env(safe-area-inset-top)); }
+
+    .hud {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; gap: 10px; padding: 4px 4px 10px;
+    }
+    .hud .stage { color: var(--color-dark); font-size: 0.9rem; font-weight: bold; justify-self: start; }
+    .hud .reshuffle {
+      border: none; background: white; color: var(--color-dark);
+      font-family: inherit; font-size: 0.9rem; font-weight: bold; cursor: pointer;
+      padding: 8px 16px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    .hud .reshuffle:active { transform: scale(0.97); }
+    .hud .hud-btn {
+      width: 44px; height: 44px; border: none; background: white;
+      border-radius: 50%; font-size: 1.4rem; font-weight: bold;
+      color: var(--color-primary); cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.10); justify-self: end;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .play-area {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      min-height: 0;
+    }
+    .hint { color: var(--color-dark); font-size: 0.95rem; opacity: 0.85; text-align: center; }
+    .board {
+      display: grid;
+      gap: 12px;
+      width: min(92vw, 60vh, 440px);
+    }
+    .lamp {
+      aspect-ratio: 1 / 1;
+      border: none;
+      border-radius: 18px;
+      cursor: pointer;
+      background: #ece3cf;
+      box-shadow: inset 0 0 0 2px rgba(0,0,0,0.04);
+      transition: background 0.2s ease;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lamp::after {
+      content: '';
+      width: 46%; height: 46%;
+      border-radius: 50%;
+      background: #d3c9af;
+      transition: background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .lamp:active { transform: scale(0.97); }
+    .lamp.on { background: radial-gradient(circle at 50% 38%, #ffe48f, var(--color-primary)); }
+    .lamp.on::after { background: #fff7da; box-shadow: 0 0 16px 3px rgba(255,210,90,0.75); }
+
+    /* ---------- End-Screen ---------- */
+    #screen-end {
+      background: linear-gradient(135deg, var(--color-bg) 0%, var(--color-light) 100%);
+      justify-content: center; align-items: center;
+    }
+    #screen-end .card {
+      background: white; border-radius: var(--radius-card);
+      padding: 32px 28px; max-width: 480px; width: 100%;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.18); text-align: center;
+    }
+    #screen-end .big { font-size: 3rem; margin-bottom: 8px; }
+    #screen-end h2 { color: var(--color-primary); font-size: 1.7rem; margin-bottom: 10px; }
+    #screen-end p { color: var(--color-dark); margin-bottom: 22px; line-height: 1.4; }
+    #screen-end .actions { display: flex; flex-direction: column; gap: 10px; }
+    #screen-end .btn-secondary {
+      padding: 14px; background: white; color: var(--color-primary);
+      border: 2px solid var(--color-primary); border-radius: var(--radius-btn);
+      font-family: inherit; font-size: 1rem; font-weight: bold;
+      cursor: pointer; text-decoration: none; display: block;
+    }
+
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .fade-in { animation: fade-in 0.25s ease; }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--color-primary); outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ====================== START-SCREEN ====================== -->
+  <div id="screen-start" class="screen">
+    <div class="card">
+      <a href="../" class="back-link" aria-label="Zurück zur Spiele-Übersicht">&larr; Übersicht</a>
+      <h1>Licht anmachen</h1>
+      <p class="sub">Tippe eine Lampe — sie und ihre Nachbarn wechseln. Mach nach und nach alle an.</p>
+
+      <div class="group">
+        <h2>Wie viele Lampen?</h2>
+        <div class="stage-list" role="radiogroup" aria-label="Spielfeldgröße">
+          <button class="choice selected" data-stage="klein"  role="radio" aria-checked="true">Wenige — 3×3</button>
+          <button class="choice"          data-stage="mittel" role="radio" aria-checked="false">Mehr — 4×4</button>
+          <button class="choice"          data-stage="gross"  role="radio" aria-checked="false">Viele — 5×5</button>
+        </div>
+      </div>
+
+      <button id="btn-start" class="btn-primary">Los geht's</button>
+    </div>
+  </div>
+
+  <!-- ====================== GAME-SCREEN ====================== -->
+  <div id="screen-game" class="screen hidden">
+    <div class="hud">
+      <span class="stage" id="hud-stage">Wenige</span>
+      <button class="reshuffle" id="btn-reshuffle">↻ Neu</button>
+      <button class="hud-btn" id="hud-close" aria-label="Spiel beenden, zurück zum Start">×</button>
+    </div>
+
+    <div class="play-area">
+      <p class="hint">Mach alle Lampen an ✨</p>
+      <div class="board" id="board"></div>
+    </div>
+  </div>
+
+  <!-- ====================== END-SCREEN ====================== -->
+  <div id="screen-end" class="screen hidden">
+    <div class="card">
+      <div class="big" aria-hidden="true">💡</div>
+      <h2 id="end-title">Alle Lichter an!</h2>
+      <p id="end-message">Schön hell jetzt. Magst du nochmal?</p>
+      <div class="actions">
+        <button class="btn-primary" id="btn-replay">Nochmal spielen</button>
+        <button class="btn-secondary" id="btn-restage">Andere Größe</button>
+        <a class="btn-secondary" href="../">Zur Übersicht</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== LIBS ====================== -->
+  <script src="../_lib/audio.js"></script>
+
+  <!-- ====================== SPIEL-LOGIK ======================
+       Licht anmachen (Lights Out, druckfrei, positiv gerahmt): Ziel ist, ALLE
+       Lampen anzumachen. Ein Tipp schaltet die Lampe + ihre vier Nachbarn um.
+       Kein Zugzähler, kein Timer, keine Wertung, kein Verlieren -- "Neu" mischt
+       jederzeit frisch. Das Brett wird aus dem fertigen (alles-an) Zustand
+       heraus gemischt, ist also immer lösbar. -->
+  <script>
+    'use strict';
+
+    const GAME_ID = 'licht-an';
+    const PREFS_KEY = GAME_ID + '-prefs';
+
+    const STAGES = {
+      klein:  { label: 'Wenige', n: 3, scramble: 5 },
+      mittel: { label: 'Mehr',   n: 4, scramble: 8 },
+      gross:  { label: 'Viele',  n: 5, scramble: 12 }
+    };
+
+    const state = {
+      stage: 'klein',
+      n: 3,
+      lit: [],          // n*n Booleans
+      locked: false
+    };
+
+    // --- LocalStorage ---
+    function loadPrefs() {
+      try { const raw = localStorage.getItem(PREFS_KEY); return raw ? JSON.parse(raw) : {}; }
+      catch (e) { return {}; }
+    }
+    function savePrefs(p) {
+      try { localStorage.setItem(PREFS_KEY, JSON.stringify(p)); } catch (e) {}
+    }
+
+    // --- Screen-Wechsel ---
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(function (s) { s.classList.add('hidden'); });
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('fade-in');
+      setTimeout(function () { el.classList.remove('fade-in'); }, 300);
+    }
+
+    // --- Start-Screen ---
+    function initStartScreen() {
+      const prefs = loadPrefs();
+      if (prefs.stage && STAGES[prefs.stage]) state.stage = prefs.stage;
+
+      document.querySelectorAll('#screen-start .choice').forEach(function (btn) {
+        const on = btn.dataset.stage === state.stage;
+        btn.classList.toggle('selected', on);
+        btn.setAttribute('aria-checked', String(on));
+        btn.addEventListener('click', function () {
+          state.stage = btn.dataset.stage;
+          document.querySelectorAll('#screen-start .choice').forEach(function (b) {
+            const sel = b === btn;
+            b.classList.toggle('selected', sel);
+            b.setAttribute('aria-checked', String(sel));
+          });
+          savePrefs({ stage: state.stage });
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startGame);
+    }
+
+    function idx(r, c) { return r * state.n + c; }
+
+    function toggle(r, c) {
+      const n = state.n;
+      if (r < 0 || c < 0 || r >= n || c >= n) return;
+      state.lit[idx(r, c)] = !state.lit[idx(r, c)];
+    }
+    function applyTap(r, c) {
+      toggle(r, c);
+      toggle(r - 1, c); toggle(r + 1, c);
+      toggle(r, c - 1); toggle(r, c + 1);
+    }
+
+    function allLit() {
+      for (let i = 0; i < state.lit.length; i++) if (!state.lit[i]) return false;
+      return true;
+    }
+
+    // --- Brett bauen + mischen ---
+    function newBoard() {
+      const cfg = STAGES[state.stage];
+      const n = cfg.n;
+      state.n = n;
+      state.lit = [];
+      for (let i = 0; i < n * n; i++) state.lit.push(true);   // fertig = alles an
+
+      // vom Lösungszustand aus zufaellige Taps -> immer lösbar
+      do {
+        for (let i = 0; i < n * n; i++) state.lit[i] = true;
+        for (let k = 0; k < cfg.scramble; k++) {
+          applyTap(Math.floor(Math.random() * n), Math.floor(Math.random() * n));
+        }
+      } while (allLit());   // nicht schon gelöst starten
+
+      state.locked = false;
+      buildBoard();
+      render();
+    }
+
+    function buildBoard() {
+      const board = document.getElementById('board');
+      board.style.gridTemplateColumns = 'repeat(' + state.n + ', 1fr)';
+      board.innerHTML = '';
+      for (let r = 0; r < state.n; r++) {
+        for (let c = 0; c < state.n; c++) {
+          const b = document.createElement('button');
+          b.className = 'lamp';
+          b.type = 'button';
+          b.setAttribute('aria-label', 'Lampe');
+          (function (rr, cc) {
+            b.addEventListener('click', function () { tap(rr, cc); });
+          })(r, c);
+          board.appendChild(b);
+        }
+      }
+    }
+
+    function render() {
+      const lamps = document.querySelectorAll('#board .lamp');
+      for (let i = 0; i < lamps.length; i++) {
+        const on = state.lit[i];
+        lamps[i].classList.toggle('on', on);
+        lamps[i].setAttribute('aria-label', on ? 'Lampe an' : 'Lampe aus');
+      }
+    }
+
+    function tap(r, c) {
+      if (state.locked) return;
+      applyTap(r, c);
+      Kinderspiele.Audio.tap();
+      render();
+      if (allLit()) {
+        state.locked = true;
+        Kinderspiele.Audio.correct();
+        setTimeout(endGame, 550);
+      }
+    }
+
+    // --- Spiel-Steuerung ---
+    function startGame() {
+      showScreen('screen-game');
+      document.getElementById('hud-stage').textContent = STAGES[state.stage].label;
+      newBoard();
+    }
+
+    function endGame() {
+      const msgs = [
+        'Schön hell jetzt. Magst du nochmal?',
+        'Alle Lampen leuchten! Noch eine Runde?',
+        'Das hast du fein gemacht!'
+      ];
+      document.getElementById('end-message').textContent =
+        msgs[Math.floor(Math.random() * msgs.length)];
+      showScreen('screen-end');
+    }
+
+    // --- Buttons ---
+    document.getElementById('btn-reshuffle').addEventListener('click', function () {
+      if (!document.getElementById('screen-game').classList.contains('hidden')) newBoard();
+    });
+    document.getElementById('hud-close').addEventListener('click', function () {
+      showScreen('screen-start');
+    });
+    document.getElementById('btn-replay').addEventListener('click', startGame);
+    document.getElementById('btn-restage').addEventListener('click', function () {
+      showScreen('screen-start');
+    });
+
+    // --- Audio einmal beim ersten Tap warmlaufen lassen (iOS) ---
+    document.addEventListener('pointerdown', function () {
+      if (window.Kinderspiele && Kinderspiele.Audio) Kinderspiele.Audio.ensure();
+    }, { once: true });
+
+    // --- Init ---
+    initStartScreen();
+
+    // --- Service Worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('service-worker.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
