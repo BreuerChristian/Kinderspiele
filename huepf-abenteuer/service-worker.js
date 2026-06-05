@@ -1,4 +1,4 @@
-const CACHE = 'huepf-abenteuer-v1';
+const CACHE = 'huepf-abenteuer-v2';
 const ASSETS = [
   './',
   './index.html',
