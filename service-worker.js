@@ -1,4 +1,4 @@
-const CACHE = 'kinderspiele-landing-v5';
+const CACHE = 'kinderspiele-landing-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,8 @@ const ASSETS = [
   './mal-gitter/icon.svg',
   './spiegel-malen/icon.svg',
   './murmel-labyrinth/icon.svg',
-  './wege-legen/icon.svg'
+  './wege-legen/icon.svg',
+  './huepf-abenteuer/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {

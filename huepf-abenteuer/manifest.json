@@ -1,0 +1,26 @@
+{
+  "name": "Hüpf-Abenteuer",
+  "short_name": "Hüpfen",
+  "description": "Lauf und hüpf durch freundliche Welten und sammle Sterne",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e9f1f7",
+  "theme_color": "#4a90c2",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
